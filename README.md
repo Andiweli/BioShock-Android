@@ -7,6 +7,12 @@ and replaces the Apple system functions with Android ones. The game is not emula
 > **You need your own copy of the game.** Nothing here contains the game, and this project does not offer, link to or
 > help to find it. Please don't share the files the app makes from your copy.
 
+<p align="center">
+  <img src="screenshots/menu.jpg" width="32%" alt="Main menu, the first entry is selected">
+  <img src="screenshots/plasmid.jpg" width="32%" alt="Electro Bolt in the Medical Pavilion">
+  <img src="screenshots/medical-pavilion.jpg" width="32%" alt="Medical Pavilion with the pistol">
+</p>
+
 ## Features
 
 - Runs the original iOS game code (32-bit)
