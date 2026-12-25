@@ -33,11 +33,11 @@ static void shMake(GLuint s){auto i=shSrc.find(s);if(i==shSrc.end()||i->second.m
 static void shLink(GLuint p){std::lock_guard<std::mutex>l(shM);if(!shInit)shOpen();auto&g=shProg[p];Key k=g.bind;for(GLuint s:g.want){auto i=shSrc.find(s);if(i!=shSrc.end())mix(k,&i->second.h,sizeof(Key));}
  if(k==g.done)return;/* the game links every program a second time without having changed it */if(!(shFile>=0&&shFromDisk(p,k))){for(GLuint s:g.want){shMake(s);if(std::find(g.has.begin(),g.has.end(),s)==g.has.end()){glAttachShader(p,s);g.has.push_back(s);}}
   {ShT t{1};glLinkProgram(p);if(!shOk(p)){char b[600]="";glGetProgramInfoLog(p,600,nullptr,b);LOG("program %d failed: %s",p,b);return;}}shToDisk(p,k);}
- g.done=k;if((shN[1]+shN[2])%100==0)LOG("shaders: compile %d in %.0f ms, link %d in %.0f, from disk %d in %.0f, to disk %d in %.0f %s",shN[0],shT[0],shN[1],shT[1],shN[2],shT[2],shN[3],shT[3],shWhy);}
+ g.done=k;progGen++;if((shN[1]+shN[2])%100==0)LOG("shaders: compile %d in %.0f ms, link %d in %.0f, from disk %d in %.0f, to disk %d in %.0f %s",shN[0],shT[0],shN[1],shT[1],shN[2],shT[2],shN[3],shT[3],shWhy);}
 static void shSource(GLuint sh,std::string&s){std::lock_guard<std::mutex>l(shM);auto&x=shSrc[sh];x.h={{5,6}};mix(x.h,s.data(),s.size());x.s.swap(s);x.made=false;}
 static void shAttach(GLuint p,GLuint s){std::lock_guard<std::mutex>l(shM);shProg[p].want.push_back(s);}
 static void shDetach(GLuint p,GLuint s){std::lock_guard<std::mutex>l(shM);auto&g=shProg[p];auto i=std::find(g.want.begin(),g.want.end(),s);if(i!=g.want.end())g.want.erase(i);i=std::find(g.has.begin(),g.has.end(),s);if(i!=g.has.end()){g.has.erase(i);glDetachShader(p,s);}}
 static void shBind(GLuint p,GLuint a,const char*n){std::lock_guard<std::mutex>l(shM);auto&g=shProg[p];mix(g.bind,&a,4);mix(g.bind,n,strlen(n));glBindAttribLocation(p,a,n);}
 static void shDrop(GLuint s){std::lock_guard<std::mutex>l(shM);shSrc.erase(s);glDeleteShader(s);}
-static void shDropProg(GLuint p){std::lock_guard<std::mutex>l(shM);shProg.erase(p);glDeleteProgram(p);}
+static void shDropProg(GLuint p){std::lock_guard<std::mutex>l(shM);shProg.erase(p);glDeleteProgram(p);progGen++;}
 static void shAsk(GLuint s,GLenum q,GLint*v){{std::lock_guard<std::mutex>l(shM);auto i=shSrc.find(s);if(i!=shSrc.end()&&!i->second.made&&(q==GL_COMPILE_STATUS||q==GL_INFO_LOG_LENGTH)){*v=q==GL_COMPILE_STATUS;return;}}/* faults are reported when it is linked */glGetShaderiv(s,q,v);}

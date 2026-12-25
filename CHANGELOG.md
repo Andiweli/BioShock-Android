@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed a crash right at the beginning of the Medical Pavilion: the game closed when you left the pressure chamber and the first hint appeared.
+- Fixed a crash when loading or overwriting a game that was saved between midnight and one o'clock.
+- Fixed a rare crash while another level was loaded.
+- OUYA and other devices with little memory: the game now gives unused memory back at every change of the level. Before, Android could end the app after several level changes in one session.
+- Fixed the start with a busy USB drive or memory card: Android closed the app when the drive needed more than 5 seconds to answer.
+- "Overwrite" is now selected when you choose an existing game on the save page, and B (A on the OUYA) closes that question.
+- Faster on the OUYA and other Tegra 3 devices: the graphics driver now works on a processor core of its own. In the same fight 29.7 instead of 26.7 frames per second, in the slowest part 24.9 instead of 20.7.
+- The figures are calculated about twice as fast (measured on the OUYA), which helps most in fights.
+- Some work the game repeated for every picture without need is skipped.
+
 ## 1.0
 
 First public release of the unofficial Android launcher for the iOS version of BioShock.

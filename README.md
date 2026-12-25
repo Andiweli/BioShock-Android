@@ -33,7 +33,7 @@ and replaces the Apple system functions with Android ones. The game is not emula
 
 ## Where it stands
 
-As of version 1.0, tested with the builds right before the release:
+As of version 1.0.1:
 
 | Part | State |
 |---|---|

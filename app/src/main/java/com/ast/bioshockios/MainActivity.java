@@ -42,8 +42,24 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        File dir = ImportActivity.gameDir(this);
-        if (dir == null || !getIntent().getBooleanExtra("skipVoice", false) && ImportActivity.newVoice(this) != null) { startActivity(new Intent(this, ImportActivity.class).putExtras(getIntent())); finish(); return; }
+        // beside the main thread: a busy USB drive can take longer to answer than Android waits for an app (5 seconds)
+        new Thread() { @Override public void run() {
+            final File dir = ImportActivity.gameDir(MainActivity.this);
+            final boolean voice = dir != null && !getIntent().getBooleanExtra("skipVoice", false) && ImportActivity.newVoice(MainActivity.this) != null;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (isFinishing()) return;
+                if (dir == null || voice) { startActivity(new Intent(MainActivity.this, ImportActivity.class).putExtras(getIntent())); finish(); return; }
+                game = dir;
+                if (resumed) begin();
+            } });
+        } }.start();
+    }
+    private File game; // found, but not started yet
+    private boolean ready, resumed; // ready: the native side is loaded
+    private void begin() {
+        File dir = game;
+        game = null;
+        ready = true;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (Build.VERSION.SDK_INT >= 21) clearBars();
         System.loadLibrary("c++_shared");
@@ -115,6 +131,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         String c = i.getStringExtra("console");
         if (c != null && c.equals(lastTest) && android.os.SystemClock.uptimeMillis() - lastTestAt < 400) return; // Android 4.1 hands the same line over twice now and then
         if (c != null) { lastTest = c; lastTestAt = android.os.SystemClock.uptimeMillis(); }
+        if (!ready) { if (c == null) setIntent(i); return; }
         if (c != null) Log.i("BSI", "test command " + c);
         if (c == null) { // the icon was tapped while a silent test run is still open: from now on it is heard
             boolean q = i.getBooleanExtra("quiet", false);
@@ -138,10 +155,11 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         super.onDestroy();
         if (quitting) new Thread() { @Override public void run() { android.os.SystemClock.sleep(400); android.os.Process.killProcess(android.os.Process.myPid()); } }.start();
     }
-    @Override protected void onPause() { super.onPause(); wasPaused = true; Ui.background(true); nActive(false); }
-    @Override protected void onResume() { super.onResume(); if (wasPaused) { wasPaused = false; Ui.background(false); nActive(true); } }
+    @Override protected void onPause() { super.onPause(); resumed = false; if (!ready) return; wasPaused = true; Ui.background(true); nActive(false); }
+    @Override protected void onResume() { super.onResume(); resumed = true; if (game != null) begin(); else if (wasPaused) { wasPaused = false; Ui.background(false); nActive(true); } }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (!ready) return true;
         int a = e.getActionMasked(), i = e.getActionIndex();
         if (a == MotionEvent.ACTION_DOWN) hideTouch(false);
         if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) touch(e, i, 0);
@@ -176,7 +194,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private void pad() { if (!padSeen) { padSeen = true; nPad(true); } }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int b = map(e.getKeyCode());
-        if (b < 0) return super.dispatchKeyEvent(e);
+        if (b < 0 || !ready) return super.dispatchKeyEvent(e);
         pad();
         // the back button or gesture of a phone is no controller
         if (e.getKeyCode() != KeyEvent.KEYCODE_BACK || (e.getSource() & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD) hideTouch(true);
@@ -192,7 +210,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     private boolean hat(boolean old, boolean now, int b) { if (old != now) nButton(b, now); return now; }
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
         if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK) return super.onGenericMotionEvent(e);
-        if (walking) return true; // a real controller at rest would end the test command
+        if (walking || !ready) return true; // a real controller at rest would end the test command
         pad();
         float lt = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE));
         float rt = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS));

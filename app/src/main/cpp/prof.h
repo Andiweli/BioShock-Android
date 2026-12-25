@@ -1,5 +1,5 @@
 // Measuring aid, off by default: adb shell setprop debug.hsa.prof 1 (time per render target) or 2 (time per shader program, sources to files/prof).
-// 3 = where the render thread waits (no glFinish). debug.hsa.x: 1 = tiny picture (shows the cost without pixels), read at start: 16 = no trilinear filter, 32 = ground without reflection.
+// 3 = where the render thread waits (no glFinish). debug.hsa.x: 1 = tiny picture (shows the cost without pixels), read at start: 16 = no trilinear filter, 32 = ground without reflection, 256 = no thread of its own for the driver.
 // glFinish after every step makes the frame slower, only the shares count.
 #pragma once
 #include <sys/system_properties.h>

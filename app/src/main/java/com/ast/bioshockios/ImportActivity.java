@@ -103,7 +103,11 @@ public class ImportActivity extends Activity {
         s.setBackgroundColor(Color.rgb(12, 14, 16));
         s.addView(box, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(s);
-        if (started && nResult() == RUNNING) showProgress(); else if (!startVoice()) search();
+        if (started && nResult() == RUNNING) showProgress(); else {
+            text(getString(R.string.import_title), 26, Color.rgb(230, 190, 90));
+            text(getString(R.string.import_searching), 18, Color.WHITE);
+            startVoice(new Runnable() { @Override public void run() { search(0); } });
+        }
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -158,7 +162,7 @@ public class ImportActivity extends Activity {
         LinkedHashSet<String> seen = new LinkedHashSet<String>();
         for (File d : roots) {
             File[] l = d == null ? null : d.listFiles();
-            if (l != null) for (File f : l) if (f.isFile() && f.getName().toLowerCase(Locale.ROOT).matches(name) && seen.add(f.getName() + f.length())) r.add(f);
+            if (l != null) for (File f : l) if (f.getName().toLowerCase(Locale.ROOT).matches(name) && f.isFile() && seen.add(f.getName() + f.length())) r.add(f); // the name first: a slow drive takes long to answer for every single file
         }
         return r;
     }
@@ -179,9 +183,14 @@ public class ImportActivity extends Activity {
         return r;
     }
     private static boolean voiceRun;
-    private boolean startVoice() {
-        File f = newVoice(this), d = gameDir(this);
-        if (f == null || d == null) return false;
+    /** Looks for a new voice pack beside the main thread, a busy drive can take many seconds to answer. Without one, "none" goes on. */
+    private void startVoice(final Runnable none) {
+        new Thread() { @Override public void run() {
+            final File f = newVoice(ImportActivity.this), d = gameDir(ImportActivity.this);
+            handler.post(new Runnable() { @Override public void run() { if (!isFinishing() && (f == null || d == null || !startVoice(f, d))) none.run(); } });
+        } }.start();
+    }
+    private boolean startVoice(File f, File d) {
         try {
             int fd = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).detachFd();
             started = true;
@@ -195,13 +204,13 @@ public class ImportActivity extends Activity {
         startActivity(new Intent(this, MainActivity.class).putExtras(getIntent()).putExtra("skipVoice", skipVoice));
         finish();
     }
-    private void search() {
+    private void search(final int error) {
         box.removeAllViews();
         text(getString(R.string.import_title), 26, Color.rgb(230, 190, 90));
         text(getString(R.string.import_searching), 18, Color.WHITE);
         new Thread() { @Override public void run() {
             final List<File> l = find();
-            handler.post(new Runnable() { @Override public void run() { choose(l, 0); } });
+            handler.post(new Runnable() { @Override public void run() { choose(l, error); } });
         } }.start();
     }
     private void choose(List<File> found, int error) {
@@ -224,7 +233,7 @@ public class ImportActivity extends Activity {
             Button x = button(getString(R.string.import_choose), new Runnable() { @Override public void run() { startActivityForResult(pickIntent(), 1); } });
             if (first == null) first = x;
         }
-        Button again = button(getString(R.string.import_again), new Runnable() { @Override public void run() { search(); } });
+        Button again = button(getString(R.string.import_again), new Runnable() { @Override public void run() { search(0); } });
         if (first == null) first = again;
         text(getString(R.string.voice_hint), 14, Color.rgb(170, 170, 170));
         first.requestFocus();
@@ -235,11 +244,11 @@ public class ImportActivity extends Activity {
         try {
             Uri u = i.getData();
             start(getContentResolver().openFileDescriptor(u, "r"));
-        } catch (Exception e) { Log.w("BSI", "file not opened", e); choose(find(), 9); }
+        } catch (Exception e) { Log.w("BSI", "file not opened", e); search(9); }
     }
     private void start(File f) {
         try { start(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY)); }
-        catch (Exception e) { Log.w("BSI", "file not opened", e); choose(find(), 6); }
+        catch (Exception e) { Log.w("BSI", "file not opened", e); search(6); }
     }
     private void start(ParcelFileDescriptor f) {
         started = true;
@@ -264,7 +273,7 @@ public class ImportActivity extends Activity {
         text(getString(R.string.voice_title), 26, Color.rgb(230, 190, 90));
         text(getString(error == 7 ? R.string.voice_space : R.string.voice_error), 18, Color.rgb(255, 140, 110));
         first = button(getString(R.string.voice_without), new Runnable() { @Override public void run() { play(true); } });
-        button(getString(R.string.voice_retry), new Runnable() { @Override public void run() { if (!startVoice()) play(true); } });
+        button(getString(R.string.voice_retry), new Runnable() { @Override public void run() { startVoice(new Runnable() { @Override public void run() { play(true); } }); } });
         first.requestFocus();
     }
     private final Runnable tick = new Runnable() { @Override public void run() {
@@ -275,9 +284,9 @@ public class ImportActivity extends Activity {
             handler.postDelayed(this, 400);
         } else if (isFinishing()) return;
         else if (r == 0 && gameDir(ImportActivity.this) != null) {
-            if (!startVoice()) play(false);
+            startVoice(new Runnable() { @Override public void run() { play(false); } });
         } else if (voiceRun) voiceFailed(r);
-        else choose(find(), r == 0 ? 6 : r);
+        else search(r == 0 ? 6 : r);
     } };
 
     /** The buttons of a controller work like the enter key, B goes back. */

@@ -15,7 +15,7 @@ static bool scMake(){if(scFB&&scW==g_w&&scH==g_h)return true;if(scBad)return fal
 static float scProp(){static int n,v;if(!(n++&15))v=profProp("debug.hsa.scale");return v;}
 static bool scScreen(){return scOn&&tl()->screen;}
 static void scView(GLint&x,GLint&y,GLsizei&w,GLsizei&h){float s=scS;int a=(int)(x*s+0.5f),b=(int)(y*s+0.5f);w=(int)((x+w)*s+0.5f)-a;h=(int)((y+h)*s+0.5f)-b;x=a;y=b;}
-static void sceneBegin(bool keep=false){int p=(int)scProp();if(!g_tegra||p==999||scOn||scDone==g_frames||!tl()->screen||eglGetCurrentSurface(EGL_DRAW)!=winSurf||!scMake())return;scDone=g_frames;if(p>=30&&p<=100)scS=p/100.f;scOn=true;scT0=ms();scC0=scCpu();
+static void sceneBegin(bool keep=false){int p=(int)scProp();if(!g_tegra||p==999||scOn||scDone==g_frames||!tl()->screen||eglGetCurrentSurface(EGL_DRAW)!=winSurf||!scMake())return;scDone=g_frames;if(p>=30&&p<=100)scS=p/100.f;scOn=true;scT0=ms();scC0=scCpu()+qIdleMs;
  GLint v[4];glGetIntegerv(GL_VIEWPORT,v);glBindFramebuffer(GL_FRAMEBUFFER,scFB);GLboolean k[4],d;glGetBooleanv(GL_COLOR_WRITEMASK,k);glGetBooleanv(GL_DEPTH_WRITEMASK,&d);bool sc=glIsEnabled(GL_SCISSOR_TEST);glColorMask(1,1,1,1);glDepthMask(1);
  glEnable(GL_SCISSOR_TEST);GLint b[4];glGetIntegerv(GL_SCISSOR_BOX,b);glScissor(0,0,(int)(g_w*scS)+2,(int)(g_h*scS)+2);if(!keep)glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);if(!sc)glDisable(GL_SCISSOR_TEST);GLint x=b[0],y=b[1];GLsizei w=b[2],h=b[3];scView(x,y,w,h);glScissor(x,y,w,h);
  glColorMask(k[0],k[1],k[2],k[3]);glDepthMask(d);x=v[0];y=v[1];w=v[2];h=v[3];scView(x,y,w,h);glViewport(x,y,w,h);}
@@ -28,9 +28,9 @@ static void sceneEnd(){if(!scOn)return;bool here=tl()->screen;scOn=false;GLint f
  if(here){auto up=[](GLint*r){float s=1/scS;int x=(int)(r[0]*s+0.5f),y=(int)(r[1]*s+0.5f);r[2]=(int)((r[0]+r[2])*s+0.5f)-x;r[3]=(int)((r[1]+r[3])*s+0.5f)-y;r[0]=x;r[1]=y;};up(v);up(b);}else glBindFramebuffer(GL_FRAMEBUFFER,fb);glViewport(v[0],v[1],v[2],v[3]);glScissor(b[0],b[1],b[2],b[3]);}
 // Called once per picture after the swap. Real time minus processor time from the start of the scene to here = waiting for the graphics chip.
 static bool scStill;
-static void sceneTune(){double t=ms();static double last=t;double f=t-last;last=t;if(scDone!=g_frames||scStill)return;double w=(t-scT0)-(scCpu()-scC0);if(f>500)return;scSum+=f;scBlock+=w;if(++scN<8)return;double T=scSum/scN,W=scBlock/scN;scSum=scBlock=0;scN=0;static float shown;int p=(int)scProp();if(p)return;
+static void sceneTune(){double t=ms();static double last=t;double f=t-last;last=t;if(scDone!=g_frames||scStill)return;double w=(t-scT0)-(scCpu()+qIdleMs-scC0);if(f>500)return;scSum+=f;scBlock+=w;if(++scN<8)return;double T=scSum/scN,W=scBlock/scN;scSum=scBlock=0;scN=0;static float shown;int p=(int)scProp();if(p)return;
  // goal: 30 pictures per second, the game does not make more. Only the part that the chip takes gets shorter with fewer pixels.
  float a=scS*scS,n=a;if(T>36&&W>6)n=a*std::max(0.75,1-(T-34)/std::max(W,T*0.6));else if(W<5||T<34.5)n=a*1.06f;scS=std::min(1.f,std::max(0.5f,sqrtf(n)));if(fabsf(scS-shown)>0.08f){shown=scS;LOG("scene picture %d%%: %.0f ms per picture, waiting %.0f ms",(int)(scS*100),T,W);}}
 // Behind the pause menu nothing moves: the last scene picture stays, and the menu gets the whole graphics chip. g_pauseAt: the picture in which the menu was last seen, g_pauseFrom: the first one.
 std::atomic<int>g_pauseAt{-9},g_pauseFrom{-9};
-bool sceneStill(bool draw){int n=g_frames;if(!draw)return scStill=g_tegra&&scFB&&!scBad&&scW==g_w&&scH==g_h&&n-g_pauseAt<=1&&n-g_pauseFrom>0;if(scDone!=n){sceneBegin(true);if(!scOn)return scStill=false;sceneEnd();}return true;}
+extern std::atomic<int>g_rec;bool sceneStill(bool draw){int n=g_rec;if(!draw)return scStill=g_tegra&&scFB&&!scBad&&scW==g_w&&scH==g_h&&n-g_pauseAt<=1&&n-g_pauseFrom>0;bool r=true;qRun([&]{if(scDone!=g_frames){sceneBegin(true);if(!scOn){r=scStill=false;return;}sceneEnd();}});return r;}

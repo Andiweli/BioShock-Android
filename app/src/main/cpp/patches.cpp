@@ -2,6 +2,7 @@
 #include <sys/system_properties.h>
 // Changes to the original program code. Every place is checked first: a different version of the game is left alone.
 #include "hsa.h"
+#include <sys/mman.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <mutex>
@@ -49,25 +50,43 @@ static void uiSliders(char*i,char*top){static double next;static int was;int dir
 static void menuSelect(){static double since;char*i=Ui::inst();if(!i)return;auto press=[&](int k){((void(*)(char*,int))0x10bff60)(i,k);};auto sel=[&]{return Ui::str(i+100);};char*top=uiTop(i);bool back=g_pageBack.exchange(false);
  // after a change of page the selection still names a button of the page before, which nobody sees any more
  if(top&&g_hideTouch&&*sel()&&!Ui::seen(top,sel()))((void(*)(char*))0x10c1454)(i);
- // "no" is only lit by B, not pressed: in "save before you leave?" it would throw the progress away
- static const char*const buttons[]={"Pause.YesNoMenu.BIK_PauseMenu_Button02","Pause.SaveLoad.BIK_PauseMenu_Button","Pause.Audio.BIK_PauseMenu_AudiooptionsButton02","Pause.GamePlay.BIK_PauseMenu_Button02","Pause.Controller.BIK_PauseMenu_Button02","Pause.Help.Help_Back","Pause.Help01.Back","Pause.Help_Handle.BACK","Pause.Options.Back_Btn"};const char*leave=nullptr;if(top&&g_hideTouch)for(auto b:buttons)if(!leave&&Ui::seen(top,b))leave=b;g_subPage=leave!=nullptr;
- if(back&&leave){char*page=uiPage(top);auto rows=page?uiRows(page):std::vector<Row>();uiLight(i,top,Ui::find(top,leave),&rows);if(leave!=buttons[0])uiPress();return;}
+ // "no" is only lit by B, not pressed: in "save before you leave?" it would throw the progress away. "Overwrite or delete?" uses the same two buttons and has an X as well: there B presses the X.
+ static const char*const buttons[]={"Pause.YesNoMenu.Exit_Button","Pause.YesNoMenu.BIK_PauseMenu_Button02","Pause.SaveLoad.BIK_PauseMenu_Button","Pause.Audio.BIK_PauseMenu_AudiooptionsButton02","Pause.GamePlay.BIK_PauseMenu_Button02","Pause.Controller.BIK_PauseMenu_Button02","Pause.Help.Help_Back","Pause.Help01.Back","Pause.Help_Handle.BACK","Pause.Options.Back_Btn"};const char*leave=nullptr;if(top&&g_hideTouch)for(auto b:buttons)if(!leave&&Ui::seen(top,b))leave=b;g_subPage=leave!=nullptr;
+ if(back&&leave){char*page=uiPage(top);auto rows=page?uiRows(page):std::vector<Row>();uiLight(i,top,Ui::find(top,leave),&rows);if(leave!=buttons[1])uiPress();return;}
  if(!g_hideTouch||!top){since=0;return;}double t=nowSec();
  if(*sel()){since=0;uiSliders(i,top);if(g_again&&t>g_again){g_again=0;char*page=uiPage(top);auto rows=page?uiRows(page):std::vector<Row>();if(char*e=Ui::find(top,sel()))uiLight(i,top,e,&rows);}return;}
  if(!since)since=t;if(t-since<0.3)return;since=0;if(uiPage(top)){uiMove(i,3);return;}
+ // "yes" or "overwrite", and the first saved game: the uppermost entry would be the X, or the arrow at the edge after the X was pressed
+ for(auto n:{"Pause.YesNoMenu.BIK_PauseMenu_Button01","Pause.SaveLoad.BIK_PauseMenu_LoadSelected01"})if(Ui::seen(top,n)){std::vector<Row>none;uiLight(i,top,Ui::find(top,n),&none);return;}
  press(3);for(int n=0;n<8;n++){std::string was=sel();press(2);if(was==sel())break;}}
+// The menu turns the date it shows ("… 12:07:23 AM") back into the name of the saved game (12_25_2026_0_7_23), but takes 12 AM for 12 o'clock at noon:
+// a game saved between midnight and one o'clock could not be found again. Loading it ended the game, overwriting left the old one in place.
+struct WideText{uint32_t*p;int n,cap;};static void(*dateName0)(WideText*,WideText*);static void dateName(WideText*to,WideText*from){auto plain=[](WideText*w){std::string s;for(int i=0;i<w->n&&w->p[i];i++)s+=w->p[i]<128?(char)w->p[i]:'?';return s;};std::string shown=plain(from);dateName0(to,from);
+ size_t am=shown.rfind("AM");if(am==shown.npos||am<2)return;char c=shown[shown[am-1]==' '?am-2:am-1];if(c<'0'||c>'9')return;
+ std::string name=plain(to);size_t at=name.size();for(int k=0;k<3&&at&&at!=name.npos;k++)at=name.rfind('_',at-1);if(at==name.npos||name.compare(at,4,"_12_"))return; // the hour is the third number from the end
+ to->p[at+1]='0';for(int i=(int)at+2;i+1<to->n;i++)to->p[i]=to->p[i+1];to->n--;}
 // When a page of the menus is closed (AISEUIScreen::execUnloadUIPackageFile) the engine removes unused objects and names, while the render thread may still be drawing the last picture and look up a name:
 // a rare crash in FName::Init, seen when the pause menu was opened. Everywhere else the engine waits for the render thread first (FThreadLockStepExecution::BlockIfWorkerBusy), and names are only touched under
 // FName::NameTableCS. Both are made up for here.
 double nowSec();// The level also keeps two lists of objects it deletes at the start of the next picture (ULevel::CleanupDestroyed). What the clean-up has already deleted is taken out of them.
+// A level that is gone is forgotten at once: while the next one is loaded, another object can get its address.
 static char*g_level;static void(*destroyed0)(char*,int);static void destroyed(char*level,int force){g_level=level;destroyed0(level,force);}
 struct Objects{char**p;int n;};static bool alive(char*o){auto a=(Objects*)0x24839d4;for(int i=0;i<a->n;i++)if(a->p[i]==o)return true;return false;}
+// The game's own memory manager (dlmalloc 2.8.3, state at 0x21f13ec) keeps what a level has left behind: after five changes of the level the OUYA was out of memory and Android ended the game.
+// While no level is running the whole pages inside of its free blocks go back to the system; they come back empty when they are used again. Its lock is the one of FMallocThreadSafeProxy.
+extern int g_memMB;static void giveBack(){static auto lock=(int(*)(void*))resolveSymbol("_pthread_mutex_lock"),unlock=(int(*)(void*))resolveSymbol("_pthread_mutex_unlock");char*g=*(char**)0x2364560;if(g_memMB>1536||!g||*(uptr*)g!=0x1dfa9d8)return;
+ double t=nowSec();auto s=(uint32_t*)0x21f13ec;char*top=(char*)(uptr)s[6];size_t all=0,unused=0,back=0;bool bad=false;lock(g+12);
+ for(auto q=s+110;q&&q[0]&&!bad;q=(uint32_t*)(uptr)q[2]){char*a=(char*)(uptr)q[0],*e=a+q[1],*p=a+(-(uptr)(a+8)&7);all+=q[1];
+  while(p+16<=e){uint32_t h=*(uint32_t*)(p+4);size_t n=p==top?s[3]:h&~7u;if(h==7)break;if(n<16||n>(size_t)(e-p)){bad=true;break;}
+   if(!(h&2)){unused+=n;char*from=(char*)(((uptr)p+32+4095)&~(uptr)4095),*to=(char*)((uptr)(p+n)&~(uptr)4095);if(to>from&&!madvise(from,(size_t)(to-from),MADV_DONTNEED))back+=(size_t)(to-from);}
+   if(p==top)break;p+=n;}}
+ unlock(g+12);LOG("memory of the game: %d MB, %d MB of it unused, %d MB given back in %.0f ms%s",(int)(all>>20),(int)(unused>>20),(int)(back>>20),(nowSec()-t)*1000,bad?", list broken":"");}
 static void(*collect0)(unsigned long long);static void collect(unsigned long long keep){void*step=*(void**)0x248b3c8;if(step)((void(*)(void*))0x5dae0c)(step);collect0(keep);
- if(!g_level||!alive(g_level))return;for(int at:{352,340}){char**l=*(char***)(g_level+at);int n=*(int*)(g_level+at+4);for(int i=0;i<n;i++)if(l[i]&&!alive(l[i]))l[i]=nullptr;}}
+ if(g_level&&!alive(g_level))g_level=nullptr;if(!g_level){giveBack();return;}for(int at:{352,340}){char**l=*(char***)(g_level+at);int n=*(int*)(g_level+at+4);for(int i=0;i<n;i++)if(l[i]&&!alive(l[i]))l[i]=nullptr;}}
 static void(*deleteName0)(int);static void deleteName(int i){static auto lock=(int(*)(void*))resolveSymbol("_pthread_mutex_lock"),unlock=(int(*)(void*))resolveSymbol("_pthread_mutex_unlock");char*cs=*(char**)0x247b924;if(cs)lock(cs+4);deleteName0(i);if(cs)unlock(cs+4);}
-// tests: "?name" lists the actors whose name contains it, "@actor x y z yaw" puts an actor somewhere
+// tests: "?name" lists the actors whose name contains it, "@actor x y z yaw" puts the one with exactly this name somewhere
 static void actors(const std::string&s){struct A{char**p;int n;}*o=(A*)0x24839d4;static int buf[2048];float x,y,z;int yaw;char want[128];bool go=s[0]=='@'&&sscanf(s.c_str()+1,"%127s %f %f %f %d",want,&x,&y,&z,&yaw)==5;std::string w=go?want:s.substr(1);int shown=0;
- for(int i=0;i<o->n&&shown<60;i++){char*a=o->p[i];if(!a)continue;buf[0]=0;((void(*)(void*,int*))0x590c24)(a,buf);std::string n;for(int*c=buf;*c&&n.size()<300;c++)n+=*c<128?(char)*c:'?';if(n.find(w)==n.npos)continue;if(n.find(w)>n.find(' ')||n.find("Default__")!=n.npos)continue;float*l=(float*)(a+448);int*r=(int*)(a+460);shown++;
+ for(int i=0;i<o->n&&shown<60;i++){char*a=o->p[i];if(!a)continue;buf[0]=0;((void(*)(void*,int*))0x590c24)(a,buf);std::string n;for(int*c=buf;*c&&n.size()<300;c++)n+=*c<128?(char)*c:'?';if(n.find(w)==n.npos||n.find("Default__")!=n.npos)continue;if(go?n.compare(n.size()-w.size(),w.size(),w)!=0:n.find(w)>n.find(' '))continue;float*l=(float*)(a+448);int*r=(int*)(a+460);shown++;
   if(go){char*lv=*(char**)(a+228);int ok=((int(*)(char*,char*,float,float,float,int,int,int,int))(*(uptr**)lv)[77])(lv,a,x,y,z,0,1,0,1);r[1]=yaw;LOG("moved %s: %d",n.c_str(),ok);}else LOG("actor %s at %.0f %.0f %.0f rot %d %d",n.c_str(),l[0],l[1],l[2],r[0],r[1]);}}
 // tests: "#ui" lists the elements of all open pages: type, name, visible/enabled/+34/+35/+36, centre
 static void uiList(char*g,int depth){auto str=[](char*s){return((const char*(*)(void*))0x10a3dc0)(s);};for(char**n=*(char***)(g+536);n!=(char**)(g+532)&&depth<12;n=(char**)n[1]){char*e=n[2];if(!e)continue;uptr*v=*(uptr**)e;int type=((int(*)(char*))v[13])(e),group=((int(*)(char*))v[15])(e);LOG("ui %*s%d%s %s %d%d%d%d%d at %.0f %.0f",depth*2,"",type,group==1?"g":"",str(e+4),e[32],e[33],e[34],e[35],e[36],*(float*)(e+136),*(float*)(e+140));if(type==7)LOG("ui %*s  slider %.2f..%.2f = %.2f, picture %s selected %s vertical %d",depth*2,"",*(float*)(e+572),*(float*)(e+576),*(float*)(e+580),str(e+584),str(e+600),*(int*)(e+668));if(e[32]&&e[36]&&type!=7){auto*f=(float*)(e+100);LOG("ui %*s  size %.0f %.0f text '%s' picture %s color %.2f %.2f %.2f %.2f / %.2f %.2f %.2f %.2f",depth*2,"",*(float*)(e+344),*(float*)(e+348),str(e+40),str(e+56),f[0],f[1],f[2],f[3],f[4],f[5],f[6],f[7]);}if(group==1)uiList(e,depth+1);}}
@@ -116,7 +135,19 @@ static void loading(){if(void*o=hook(0x60e180,0xe92d40f0,0xe28d700c,alignThunk(F
  p32(0x18d913c,0xe3a00701,0xe3a00601,"large blocks");p32(0x18d9170,0xe3a01801,0xe3a01601,"memory pieces");p32(0x18d9140,0xe3a01602,0xe3a01501,"memory kept");
  // "Saving. Please do not switch off" stays for 3 seconds although the files are written long before: 1 second
  p32(0x1137d34,0xeef02b08,0xeef72b00,"saving picture");}
-static void waits(){if(void*o=hook(0xeaaffc,0xe92d40f0,0xe28d700c,alignThunk(F(filmRun))))filmRun0=(decltype(filmRun0))o;if(void*o=hook(0x1899ab0,0xe92d4080,0xe1a0700d,alignThunk(F(slp))))slp0=(decltype(slp0))o;if(void*o=hook(0x175fd28,0xe92d40f0,0xe28d700c,alignThunk(F(snd))))snd0=(decltype(snd0))o;}
+// Three things the game does in every picture for nothing:
+// - ULevel::DeleteDestroyedActors goes through all objects of the game at the end, looking for references to what it has deleted. The check itself is not in the finished game any more, only the search (7 percent of the game thread in a fight).
+// - every one of the hundreds of sound sources of a level asks for the time by itself, but calculates with a precision of two seconds.
+// - "is this class a kind of that one": the answers are kept already, but looking one up was wrapped in the preparations for an exception.
+double nowSec();static int(*soundTick0)(char*,uint32_t);static int soundTick(char*s,uint32_t dt){char*&from=*(char**)(s+1052);if(from){if(from[181]&1)from=nullptr;else memcpy(s+1056,from+448,12);}
+ static int at=-1;static float now;int f=g_frames;if(f!=at){at=f;timespec t;clock_gettime(CLOCK_MONOTONIC,&t);now=(float)((t.tv_sec*1e9+t.tv_nsec)*(**(double**)0x1ad4b2c)+16777216.0);}return now<*(float*)(s+1088)?0:soundTick0(s,dt);}
+static int(*childOf0)(char*,char*);static int childOf(char*c,char*of){if(!of)return 0;if(c==of)return 1;const int*m=*(int**)(c+1440);if(m&&!(**(int**)0x1ad4a8c&&((int*)of)[1]==-1)){int a=((int*)of)[9],b=((int*)of)[10];const int*e=*(const int**)m;
+  for(int i=((const int*)(uptr)m[3])[(a+b)&(m[4]-1)];i!=-1;i=e[i*4])if(e[i*4+1]==a&&e[i*4+2]==b)return((const uint8_t*)(e+i*4))[12];}return childOf0(c,of);}
+void workerDone();static void lockEnd(char*l){*(int*)(l+4)=0;char*e=*(char**)(l+16);((void(*)(char*))(*(uptr**)e)[3])(e);workerDone();}
+#include "skin.h"
+static void savings(){if(void*o=hook(0x89aea0,0xe92d40f0,0xe28d700c,alignThunk(F(skin::cache))))skin::old=(decltype(skin::old))o;p32(0xad9204,0xe3040a44,0xea00005b,"search for nothing");if(void*o=hook(0x1710190,0xe92d4090,0xe28d7004,alignThunk(F(soundTick))))soundTick0=(decltype(soundTick0))o;
+ if(void*o=hook(0x52be38,0xe92d40f0,0xe28d700c,alignThunk(F(childOf))))childOf0=(decltype(childOf0))o;hook(0x5db340,0xe3a01000,0xe5801004,alignThunk(F(lockEnd)));}
+static void waits(){savings();if(void*o=hook(0xeaaffc,0xe92d40f0,0xe28d700c,alignThunk(F(filmRun))))filmRun0=(decltype(filmRun0))o;if(void*o=hook(0x1899ab0,0xe92d4080,0xe1a0700d,alignThunk(F(slp))))slp0=(decltype(slp0))o;if(void*o=hook(0x175fd28,0xe92d40f0,0xe28d700c,alignThunk(F(snd))))snd0=(decltype(snd0))o;}
 // The game lays its interface out in points (568x320) and draws them one to one as pixels. The canvas matrix enlarges it to the real screen.
 // FPlayerSceneNode::RenderCachedData draws the whole 3D picture
 static void*(*filmStart0)(void*,int*,void*);static void*filmStart(void*c,int*name,void*s){void*r=filmStart0(c,name,s);struct WS{int*p;int n,m;}n={};((void(*)(WS*,int*))(0x58cd28+g_slide))(&n,name);auto t=[](int*p,int k){std::string s;for(int i=0;p&&i<k&&i<60&&p[i];i++)s+=(char)p[i];return s;};LOG("game page %s film %s",t(n.p,n.n).c_str(),r?t(*(int**)((char*)r+116),*(int*)((char*)r+120)).c_str():"-");return r;}
@@ -130,11 +161,14 @@ static void sceneDraw(void*n,void*r,int a){topNode=n;topStill=sceneStill(false);
 volatile bool g_hideTouch;static void(*uiRequest0)(char*);
 static bool forFinger(char*o){static const char*const names[]={"BIK_HUD_CrouchButton","WeaponPad","PauseButton","MapButton","ReloadButton","ShootingButton","LeftPad","LeftTouchPoint","RightTouchPoint","WP_Selected","Arrow_Ammo","Arrow_Crouch","Arrow_Map","Arrow_Pause"};
  const char*n=*(char**)(o+8);if(!n||strncmp(n,"HUD.",4))return false;n+=4;for(auto k:names){size_t l=strlen(k);if(!strncmp(n,k,l)&&(!n[l]||n[l]=='.'))return true;}return false;}
-extern std::atomic<int>g_frames,g_pauseAt,g_pauseFrom;
-static void uiRequest(char*r){if(__builtin_return_address(0)==(void*)0x10c9018){if(g_hideTouch&&forFinger(r-136))return;const char*n=*(char**)(r-128);if(n&&!strncmp(n,"Pause.",6)){int f=g_frames;if(f-g_pauseAt>3)g_pauseFrom=f;g_pauseAt=f;}}uiRequest0(r);}
+extern std::atomic<int>g_rec,g_pauseAt,g_pauseFrom;
+static void uiRequest(char*r){if(__builtin_return_address(0)==(void*)0x10c9018){if(g_hideTouch&&forFinger(r-136))return;const char*n=*(char**)(r-128);if(n&&!strncmp(n,"Pause.",6)){int f=g_rec;if(f-g_pauseAt>3)g_pauseFrom=f;g_pauseAt=f;}}uiRequest0(r);}
 static void uiWatch(){auto slot=(void(**)(char*))0x248c2f4;if(*slot&&*slot!=uiRequest){uiRequest0=*slot;*slot=uiRequest;}}
 static void(*renderUI0)(char*,char*);
-static void renderUI(char*engine,char*canvas){uiWatch();char*u=canvas?*(char**)(canvas+144):nullptr;float s=pointScale();if(!u||s==1){renderUI0(engine,canvas);return;}
+// A text with the picture of a button in it ("<ICON=Button_Back>…") makes FISEEngine::RenderUI add one more element to the very list it is going through. When the list is just full it moves to another place,
+// but the function goes on writing to the old one: it frees the name of the font twice, and the game crashed a little later (always at the first hint of the Medical Pavilion). There is room for such pictures now before it starts.
+static void uiRoom(char*engine){char*&d=*(char**)(engine+280);int n=*(int*)(engine+284);int&room=*(int*)(engine+288);if(n<1||room>=n+64)return;void*m=**(void***)0x1ad4a20;if(!m)return;char*p=((char*(*)(void*,char*,int,int))(*(uptr**)m)[2])(m,d,(n+64)*196,16);if(p){d=p;room=n+64;}}
+static void renderUI(char*engine,char*canvas){uiWatch();uiRoom(engine);char*u=canvas?*(char**)(canvas+144):nullptr;float s=pointScale();if(!u||s==1){renderUI0(engine,canvas);return;}
  auto flush=(void(*)(char*))0xbad65c;float*m=(float*)(u+112);flush(u);for(int i=0;i<8;i++)m[i]*=s;renderUI0(engine,canvas);flush(u);for(int i=0;i<8;i++)m[i]/=s;}
 void patchCode(char*,size_t){
  loading();waits();
@@ -147,6 +181,7 @@ void patchCode(char*,size_t){
  if(void*o=hook(0xec35c0,0xe92d40f0,0xe28d700c,F(filmStart)))filmStart0=(void*(*)(void*,int*,void*))o;
  if(void*o=hook(0x10972b8,0xe92d40f0,0xe28d700c,alignThunk(F(sceneDraw))))sceneDraw0=(void(*)(void*,void*,int))o;
  if(void*o=hook(0x1091300,0xe92d40f0,0xe28d700c,alignThunk(F(levelDraw))))levelDraw0=(void(*)(void*,void*,int))o;
+ if(void*o=hook(0x761138,0xe92d40f0,0xe28d700c,alignThunk(F(dateName))))dateName0=(void(*)(WideText*,WideText*))o;
  if(void*o=hook(0x60ecb4,0xe92d40f0,0xe28d700c,alignThunk(F(renderUI))))renderUI0=(void(*)(char*,char*))o;
  // -[EAGLView CreateFramebuffer:]: no multisampling, whatever the device type says
  // SendEventToUpSight: usage statistics of a service that is not used
