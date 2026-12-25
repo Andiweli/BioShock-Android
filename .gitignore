@@ -1,0 +1,23 @@
+# Build
+.gradle/
+.idea/
+.cxx/
+build/
+*.iml
+local.properties
+# Test runs
+out/
+*.log
+# Never in this repository: apps, keys and anything that belongs to the game
+*.apk
+*.aab
+*.jks
+*.keystore
+*.ipa
+*.fsb
+*.lbf
+*.m4v
+*.xxx
+SpeechPackage*
+Payload/
+bioshock.app/

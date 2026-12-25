@@ -1,0 +1,84 @@
+9c03c621 continue
+86aca2a4 new game
+b86140a6 load game
+990d0c32 credits
+6c7deade new to shooters
+7906125d good at shooters
+cce2563c expert at shooters
+e18ab300 back to main menu
+3f082fe1 legal
+4a0561ab back
+207ba1d7 2K Support
+907321bc Machine Gun
+8a57fb15 Shotgun
+cd88f899 Grenade Launcher
+9d9b83bb Research Camera
+ff41f1d8 Chemical Thrower
+0a485f8f Sonic Boom
+10b89894 Enrage!
+04b4fa1c Target Dummy
+93f35979 Electro Bolt
+a5645ba5 Winter Blast
+bbe010b0 Incinerate!
+ff2c90d3 Insect Swarm
+660dde9f Security Bullseye
+c345ad3f Cyclone Trap
+d6fb6650 Hypnotize Big Daddy
+af13cb94 Defeated Peach Wilkins
+a1cd4d95 <ICON=Button_Start>Tap to access the load/save menu and the options.
+7c6730de Tap the AMMO INDICATOR to access the WEAPON / PLASMID menu.
+1fd34b71 <ICON=Button_Back>Tap to access the map, objectives and help menu.
+b8009537 Tap <img src=crouch_down> to CROUCH.
+6006d600 
+6306dab9 
+6206d926 
+6506dddf 
+6406dc4c 
+6706e105 
+6606df72 
+6906e42b 
+6806e298 
+5ac32d90 
+5bc32f23 
+5cc330b6 
+5dc33249 
+5ec333dc 
+396d9a07 
+3a6d9b9a 
+3b6d9d2d 
+346d9228 
+356d93bb 
+366d954e 
+376d96e1 
+306d8bdc 
+316d8d6f 
+9e89c495 
+9aa85ebd 
+97a85a04 
+98a85b97 
+95a856de 
+96a85871 
+c9241a28 
+cc241ee1 
+cb241d4e 
+ce242207 
+d9a9b054 To the left of the red/blue\nbars is the number of\navailable First Aid Kits/EVE Hypos.
+dca9b50d Tap to access the map, objectives and help menu.
+dba9b37a Tap to access the load/save menu and the options.
+d6a9ab9b Tap the ammo icons in the AMMO INDICATOR to change the current ammo type.
+d5a9aa08 At the top right of the screen is the AMMO INDICATOR.
+d8a9aec1 It shows:  - current ammo type
+d7a9ad2e  - loaded ammo / total ammo.
+d2a9a54f Tap the AMMO INDICATOR to access the WEAPON / PLASMID menu.
+5ceee993 If you enjoy BioShock, would you mind taking a moment to rate it? It takes no more than a minute.\nThanks for your support!
+efebce70 Rate now
+4c261ab2 Remind me later
+28113945 Don't ask again
+bb0f0904 Downloading another audio resource replaces the current one.\nDownload the %@ audio resource?\nSize: %dMb
+cf752761 Cancel
+dcdbcceb Continue
+d8a3c9f2 Download audio
+74c05e27 Cancelled
+60b3d2d9 Download failed
+63c0933c Controller connected
+da2f8296 Controller disconnected

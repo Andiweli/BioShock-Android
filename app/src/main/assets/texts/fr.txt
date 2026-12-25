@@ -1,0 +1,300 @@
+848df56b %d ami
+c378d4c8 Les %d amis
+b7b82f06 %d joueur
+abf2b52f Les %d joueurs
+6adcb2d8 Chargement des amis...
+c0e9e1d6 Impossible de charger les amis.
+5897bafd Chargement des joueurs...
+0abb81c7 Impossible de charger les joueurs.
+bb4fd5ab Chargement de %d joueurs supplémentaires...
+553fd4d0 Toucher pour afficher %d joueurs de plus
+f0874c4e Chargement de %d amis supplémentaires...
+e986131f Toucher pour afficher %d amis de plus
+9c03c621 continuer
+86aca2a4 nouvelle partie
+b86140a6 charger partie
+990d0c32 crédits
+6c7deade débutant en fps
+7906125d bon joueur de fps
+cce2563c expert en fps
+e18ab300 retour au menu principal
+3f082fe1 mentions légales
+4a0561ab retour
+207ba1d7 Assistance 2K
+c1ef0672 AUTRES
+9e063ccc Armes préférées
+91559c00 Plasmides préférés
+0fe07306 Nom
+d147f96a Valeur
+4ca3a22c Ennemis tués
+d05b1799 ADAM collecté
+5cb570da Petites Sœurs récoltées
+bdcd3761 Petites Sœurs sauvées
+4c2472c2 Protecteurs tués
+a0e88b5f Ennemis tués avec un plasmide
+0dfad9a2 Ennemis tués avec la clef anglaise
+17dd464f Ennemis tués avec une arme à feu
+7ea75a80 Photos de grande qualité
+dbaad9ba Morts
+d43cd3cf Dollars collectés
+80935a94 Piratages réussis
+18196718 Trousses de soin utilisées
+a0b098e6 Seringues d'EVE utilisées
+2664f9be Temps de jeu
+85598c2e AUCUNE DONNÉE
+e86b8b14 Clef anglaise
+2b9d7f76 Pistolet
+907321bc Mitrailleuse
+8a57fb15 Fusil
+cd88f899 Lance-grenades
+9d9b83bb Appareil photo de recherche
+ff41f1d8 Lanceur chimique
+ff3fc6f1 Arbalète
+0a485f8f Souffle sonique
+10b89894 Enragé !
+04b4fa1c Leurre
+93f35979 Arc électrique
+a5645ba5 Souffle hivernal
+bbe010b0 Incinération !
+ff2c90d3 Nuée d'insectes
+660dde9f Balise de sécurité
+c345ad3f Piège cyclone
+d6fb6650 Hypnose de Protecteur
+de7c5831 Télékinésie
+15a80e62 Bienvenue à Rapture terminé
+af13cb94 Peach Wilkins vaincu
+44117554 Atlas vaincu
+db38f995 Forêt restaurée
+79f756d5 Chef-d'œuvre de Cohen achevé
+27359c5a Andrew Ryan vaincu
+58db7d1e Spécialiste des armes
+cb560488 Docteur en recherche
+190706ac Historien
+5ceae8fa Arme améliorée
+03d3592f Bouncer entièrement étudié
+ef38ea65 Sauveur des Petites Sœurs
+9c7b00bc Un piratage réussi
+06f87e46 Chrosôme brute entièrement étudié
+3b891e24 Chrosôme araignée entièrement étudié
+5cdb1be5 Chrosôme Houdini entièrement étudié
+7747e8fd Chrosôme flingueur entièrement étudié
+fe4bb2fb Chrosôme nitro entièrement étudié
+eb7d03f7 Rosie entièrement étudiée
+147584ed Petite Sœur entièrement étudiée
+8508317b Photo de recherche de qualité
+ed5cd524 Tourelle piratée
+53e3f51b Caméra de sécurité piratée
+15cb174e Distributeur piraté
+edb00937 Coffre-fort piraté
+e3a27328 Sérieusement doué
+1482c12a Inventeur débutant
+7f1d84b7 Contrôle mental de Fontaine brisé
+0a8c2ec2 Un emplacement acheté
+976117fc Un Chrosôme étudié
+42dee320 Toutes les Petites Sœurs rencontrées
+38ea6e93 Une catégorie au maximum
+392e4bb9 Toutes les catégories au maximum
+0a60d06b Une arme entièrement améliorée
+78078289 Devenu Protecteur
+73834cc2 L'heureux gagnant
+cd6b6dc6 Ironie
+a689d643 Appartement de Cohen trouvé
+ad2bb1ce Un grille-pain dans le bain
+a0ad97cf Premier amour
+4b3854da Maître de la clef anglaise
+8b0d981a Phare terminé
+2f811242 Survivant du crash
+e12f3ea0 Maître du pistolet
+70238c9a Mysophobie
+78e5d3ea Steinman vaincu
+4eecde94 Vous avez terminé le niveau Bienvenue à Rapture.
+795d3c13 Le joueur a vaincu Peach Wilkins.
+bd078c74 Le joueur a vaincu Atlas.
+f56115dc Le joueur a restauré les forêts d'Arcadia.
+94cdf8c7 Le joueur a achevé le grand chef-d'œuvre de Sander Cohen.
+104bef92 Le joueur a vaincu Andrew Ryan.
+8410e8f4 Toutes les améliorations de toutes les armes acquises.
+1a66a088 Menez toutes les recherches au maximum.
+eff23b71 Vous avez trouvé tous les journaux audio.
+62697935 Au moins une amélioration d'arme acquise.
+dc13ee7e Vous avez entièrement étudié le Bouncer.
+67631c62 Vous avez terminé le jeu sans récolter une seule Petite Sœur.
+540ed83d Réussissez au moins un piratage.
+32e3208b Vous avez entièrement étudié le Chrosôme brute.
+011d9961 Vous avez entièrement étudié le Chrosôme araignée.
+d84e94d8 Vous avez entièrement étudié le Chrosôme Houdini.
+5a4523ca Vous avez entièrement étudié le Chrosôme flingueur.
+e085ecba Vous avez entièrement étudié le Chrosôme nitro.
+a82d62d2 Vous avez entièrement étudié la Rosie.
+a735bfb8 Vous avez entièrement étudié la Petite Sœur.
+644bfb57 Prenez une photo de recherche de la meilleure qualité.
+efdcef93 Vous avez piraté une tourelle.
+d13f5a84 Vous avez piraté une caméra de sécurité.
+778b65bb Vous avez piraté un distributeur.
+0c48ea3a Vous avez piraté un coffre-fort.
+2c5b8c4c Vous avez terminé le jeu dans le niveau de difficulté le plus élevé.
+f0ffc2b3 Vous avez inventé au moins un objet.
+fbe2f757 Le joueur a brisé le contrôle mental de Fontaine.
+33cb8b92 Un emplacement de plasmide ou de fortifiant acheté dans une catégorie.
+89de6ca0 Vous avez pris au moins une photo de recherche d'un Chrosôme.
+68569084 Récoltez ou sauvez toutes les Petites Sœurs du jeu.
+0b348eb4 Tous les emplacements d'une catégorie de plasmides ou de fortifiants achetés.
+9a87b9db Tous les emplacements des quatre catégories de plasmides et de fortifiants achetés.
+14c9becd Améliorez entièrement une arme.
+9a22e981 Le joueur est devenu un Protecteur.
+a22a7e03 Vous avez décroché le jackpot à une machine à sous.
+50fd6ff0 Le joueur a photographié le cadavre de Sander Cohen.
+dd1f06d4 Le joueur est entré dans l'appartement de Sander Cohen aux Suites Mercure.
+a4841075 Vous avez électrocuté un ennemi dans l'eau.
+912935e0 Tuez votre premier ennemi.
+924ffc35 Vous avez tué un ennemi électrocuté avec la clef anglaise.
+6365b1d8 Vous avez terminé le niveau du phare.
+1d0297e1 Le joueur est entré dans le phare.
+ceb2567f Vous avez tué l'homme qui frappait à la porte.
+68fd34a2 Ouvrez le robinet au moins une fois.
+2e640d69 Le joueur a vaincu le docteur fou J.S. Steinman.
+af9797b1 Terminez le niveau Bienvenue à Rapture.
+df8139ba Éliminez Peach Wilkins.
+1703f5be Succès secret
+ca3b901d Succès secret
+c73b8b64 Succès secret
+c83b8cf7 Succès secret
+ecb2e38e Acquérez toutes les améliorations de toutes les armes.
+72a710df Toutes les recherches menées au maximum.
+a5db2e5a Trouvez tous les journaux audio.
+532bcb43 Acquérez au moins une amélioration d'arme.
+694c0801 Étudiez entièrement le Bouncer.
+7ebd0c2b Terminez le jeu sans récolter une seule Petite Sœur.
+70129f14 Au moins un piratage réussi.
+cbe02226 Étudiez entièrement le Chrosôme brute.
+a1243c78 Étudiez entièrement le Chrosôme araignée.
+08bccedf Étudiez entièrement le Chrosôme Houdini.
+e20a581b Étudiez entièrement le Chrosôme flingueur.
+f0734499 Étudiez entièrement le Chrosôme nitro.
+ce4ee461 Étudiez entièrement la Rosie.
+b8e5cd0f Étudiez entièrement la Petite Sœur.
+2ac943df Photo de recherche de la meilleure qualité prise.
+ff4f0893 Piratez une tourelle.
+cd1a3608 Piratez une caméra de sécurité.
+0557366f Piratez un distributeur.
+3a58fffe Piratez un coffre-fort.
+8d8f1d6b Terminez le jeu dans le niveau de difficulté le plus élevé.
+55ee0d30 Inventez au moins un objet.
+9c24c46d Brisez le contrôle mental de Fontaine.
+6a012622 Achetez un emplacement de plasmide ou de fortifiant.
+dcbc53ad Prenez au moins une photo de recherche d'un Chrosôme.
+08ba7a77 Toutes les Petites Sœurs du jeu récoltées ou sauvées.
+04f67204 Achetez tous les emplacements d'une catégorie de plasmides ou de fortifiants.
+a3f30acb Achetez tous les emplacements des quatre catégories de plasmides et de fortifiants.
+2a2db597 Une arme entièrement améliorée.
+8a1ec257 Devenez un Protecteur.
+6b688382 Décrochez le jackpot à une machine à sous.
+eec41444 Photographiez le cadavre de Sander Cohen.
+70d976f3 Entrez dans l'appartement de Sander Cohen aux Suites Mercure.
+12ae6a4b Électrocutez un ennemi dans l'eau.
+39dc0869 Premier ennemi tué.
+1503b099 Tuez un ennemi électrocuté avec la clef anglaise.
+d8f0a419 Terminez le niveau du phare.
+923484ef Entrez dans le phare.
+878807d3 Tuez l'homme qui frappe à la porte.
+79d0726f Robinet ouvert au moins une fois.
+c53b883e Succès secret
+d2d88e97 Écouter
+afe77d4f Nécessite\n\nInventaire
+d1571f8e Vide
+033ff63f Touchez ici pour fermer...
+70e491a4 Désactiver les Vita-Chambres
+08a797c3 Page suivante
+555e9778 SUCCÈS
+701bd7ce PROFIL
+5df1ec0c CLASSEMENT
+a1cd4d95 <ICON=Button_Start>Touchez pour accéder au menu charger/sauvegarder et aux options.
+7c6730de Touchez l'INDICATEUR DE MUNITIONS pour accéder au menu ARMES / PLASMIDES.
+1fd34b71 <ICON=Button_Back>Touchez pour accéder à la carte, aux objectifs et à l'aide.
+b8009537 Touchez <img src=crouch_down> pour vous ACCROUPIR.
+6006d600 
+6306dab9 
+6206d926 
+6506dddf 
+6406dc4c 
+6706e105 
+6606df72 
+6906e42b 
+6806e298 
+5ac32d90 
+5bc32f23 
+5cc330b6 
+5dc33249 
+5ec333dc 
+396d9a07 
+3a6d9b9a 
+3b6d9d2d 
+346d9228 
+356d93bb 
+366d954e 
+376d96e1 
+306d8bdc 
+316d8d6f 
+9e89c495 
+9aa85ebd 
+97a85a04 
+98a85b97 
+95a856de 
+96a85871 
+c9241a28 
+cc241ee1 
+cb241d4e 
+ce242207 
+d9a9b054 À gauche des barres rouge/bleue\nse trouve le nombre de trousses\nde soin/seringues disponibles.
+dca9b50d Touchez pour accéder à la carte, aux objectifs et à l'aide.
+dba9b37a Touchez pour accéder au menu charger/sauvegarder et aux options.
+d6a9ab9b Touchez les icônes de l'INDICATEUR DE MUNITIONS pour changer de type de munitions.
+d5a9aa08 L'INDICATEUR DE MUNITIONS se trouve en haut à droite de l'écran.
+d8a9aec1 Il affiche :  - type de munitions actuel
+d7a9ad2e  - munitions chargées / total de munitions.
+d2a9a54f Touchez l'INDICATEUR DE MUNITIONS pour accéder au menu ARMES / PLASMIDES.
+074a6822 RETOUR
+78ea38f0 PRÉC.
+5fbd55e8 SUIV.
+7e5b2297 TIR PLASMIDE
+e4e349ab TIR ARME
+38772970 UTILISER TROUSSE DE SOIN
+dd6ae648 CHANGER DE CAMÉRA
+5383bb9d CHANGER MUNITIONS
+c05ba8df CHANGER DE PLASMIDE
+1d145af3 CHANGER D'ARME
+3cf9f20f INTERAGIR
+c2064154 SE DÉPLACER
+24599f11 CARTE
+6bf34c4c SANTÉ et EVE
+607cdaef MUNITIONS
+0427eefb INDICATEUR DE MUNITIONS
+4311678b S'ACCROUPIR
+24652675 SÉLECTION
+589aa7c1 ARME
+45ca7309 PLASMIDE
+36f0c38c RECHARGER
+3662d7fa AIDE
+8600b287 Options de la manette
+605df6ea Télécharger le son
+d8f63eaa Inverser la vue
+99aa333e Sensibilité manette
+d68d467b Télécharger la ressource audio française ?\nTaille :
+a62b09bc Annulé
+a7b2cec3 Terminé
+e8dfdf3b Écraser ou supprimer ?
+78ff0e92 Écraser
+5797ea6a Supprimer
+5ceee993 Si vous aimez BioShock, prendriez-vous un moment pour le noter ? Cela ne prend pas plus d'une minute.\nMerci de votre soutien !
+efebce70 Noter maintenant
+4c261ab2 Me le rappeler plus tard
+28113945 Ne plus demander
+e9e91070 Ressource audio
+bb0f0904 Le téléchargement d'une autre ressource audio remplace la ressource actuelle.\nTélécharger la ressource audio %@ ?\nTaille : %dMb
+cf752761 Annuler
+dcdbcceb Continuer
+d8a3c9f2 Télécharger l'audio
+74c05e27 Annulé
+60b3d2d9 Échec du téléchargement
+63c0933c Manette connectée
+da2f8296 Manette déconnectée

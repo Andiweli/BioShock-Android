@@ -1,0 +1,122 @@
+.syntax unified
+.arm
+.text
+.macro FN n
+.globl \n
+.hidden \n
+.type \n,%function
+.p2align 4
+\n:
+.endm
+FN hsa_msgSend
+ cmp r0,#0
+ moveq r1,#0
+ bxeq lr
+ push {r0-r4,lr}
+ mov r4,sp
+ bic sp,sp,#7
+ bl hsa_lookup
+ mov r12,r0
+ mov sp,r4
+ pop {r0-r4,lr}
+ bx r12
+FN hsa_msgSend_stret
+ cmp r1,#0
+ bxeq lr
+ push {r0-r4,lr}
+ mov r4,sp
+ bic sp,sp,#7
+ mov r0,r1
+ mov r1,r2
+ bl hsa_lookup
+ mov r12,r0
+ mov sp,r4
+ pop {r0-r4,lr}
+ bx r12
+FN hsa_msgSendSuper2
+ push {r0-r4,lr}
+ mov r4,sp
+ bic sp,sp,#7
+ bl hsa_lookup_super
+ mov r12,r0
+ mov sp,r4
+ pop {r0-r4,lr}
+ ldr r0,[r0]
+ bx r12
+FN hsa_va_tramp @ r12 = handler
+ push {r0-r3}
+ mov r0,sp
+ add r1,sp,#16
+ push {r4,lr}
+ mov r4,sp
+ bic sp,sp,#7
+ blx r12
+ mov sp,r4
+ pop {r4,lr}
+ add sp,sp,#16
+ bx lr
+FN hsa_align_slow @ r12 = target, sp = 4 mod 8: copy 10 stack words to an aligned frame
+ push {r4,r5,r6,lr}
+ add r4,sp,#16
+ sub sp,sp,#44
+ ldmia r4!,{r5,r6}
+ str r5,[sp]
+ str r6,[sp,#4]
+ ldmia r4!,{r5,r6}
+ str r5,[sp,#8]
+ str r6,[sp,#12]
+ ldmia r4!,{r5,r6}
+ str r5,[sp,#16]
+ str r6,[sp,#20]
+ ldmia r4!,{r5,r6}
+ str r5,[sp,#24]
+ str r6,[sp,#28]
+ ldmia r4!,{r5,r6}
+ str r5,[sp,#32]
+ str r6,[sp,#36]
+ blx r12
+ add sp,sp,#44
+ pop {r4,r5,r6,pc}
+FN hsa_unimpl @ r12 = index
+ push {r4,lr}
+ mov r4,sp
+ bic sp,sp,#7
+ mov r0,r12
+ bl hsa_unimpl_log
+ mov sp,r4
+ mov r0,#0
+ mov r1,#0
+ pop {r4,pc}
+FN hsa_ret0
+ mov r0,#0
+ mov r1,#0
+ bx lr
+FN hsa_setjmp
+ stmia r0!,{r4-r8,r10,r11}
+ str sp,[r0],#4
+ str lr,[r0],#4
+ vstmia r0,{d8-d15}
+ mov r0,#0
+ bx lr
+FN hsa_longjmp
+ ldmia r0!,{r4-r8,r10,r11}
+ ldr sp,[r0],#4
+ ldr lr,[r0],#4
+ vldmia r0,{d8-d15}
+ movs r0,r1
+ moveq r0,#1
+ bx lr
+FN hsa_unwind_to @ r0 = frame pointer, r1 = code, r2 = stack
+ mov r7,r0
+ mov sp,r2
+ bx r1
+FN hsa_callsafe
+ push {r4,r9,r11,lr}
+ mov r12,r0
+ mov r0,r1
+ mov r1,r2
+ mov r2,r3
+ ldr r3,[sp,#16]
+ blx r12
+ pop {r4,r9,r11,pc}
+.section .note.GNU-stack,"",%progbits
