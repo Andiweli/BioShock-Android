@@ -1,5 +1,8 @@
 // Small Objective-C runtime: host classes in C++, guest classes from the image.
 #include "hsa.h"
+#include <sys/syscall.h>
+#include <unistd.h>
+#include <mutex>
 #include <mutex>
 #include <pthread.h>
 #include <stdio.h>
@@ -66,7 +69,7 @@ void setupObjC(){
  D("NSObject","performSelector:withObject:",[](id o,SEL,SEL s,id a)->id{return((id(*)(id,SEL,id))hsa_lookup(o,s))(o,s,a);});D("NSObject","performSelector:",[](id o,SEL,SEL s)->id{return((id(*)(id,SEL))hsa_lookup(o,s))(o,s);});
  D("NSObject","performSelectorOnMainThread:withObject:waitUntilDone:",[](id o,SEL,SEL s,id a,int)->id{retain(o);retain(a);mainPost([=]{((id(*)(id,SEL,id))hsa_lookup(o,s))(o,s,a);release(a);release(o);});return nullptr;});D("NSObject","performSelectorInBackground:withObject:",[](id,SEL,SEL s,id)->id{LOG("background selector %s ignored",s);return nullptr;});D("NSObject","description",[](id o,SEL)->id{return autorelease(str("<"+className(o)+">"));});
  for(auto b:{"__NSStackBlock","__NSGlobalBlock","__NSMallocBlock"}){D(b,"copy",[](id o,SEL)->id{return blockCopy(o);});D(b,"retain",[](id o,SEL)->id{return blockCopy(o);});D(b,"release",[](id,SEL){});}
- hostClass("NSAutoreleasePool");D("NSAutoreleasePool","init",[](id o,SEL)->id{st(o)->p=poolPush();return o;});D("NSAutoreleasePool","release",[](id o,SEL){poolPop(st(o)->p);});D("NSAutoreleasePool","drain",[](id o,SEL){poolPop(st(o)->p);});
+ hostClass("NSAutoreleasePool");D("NSAutoreleasePool","init",[](id o,SEL)->id{st(o)->p=poolPush();return o;});for(auto s:{"release","drain"})D("NSAutoreleasePool",s,[](id o,SEL){poolPop(st(o)->p);release(o);});
  #define A(...) alignThunk(F(+__VA_ARGS__))
  addSyms({{"_objc_msgSend",F(hsa_msgSend)},{"_objc_msgSend_stret",F(hsa_msgSend_stret)},{"_objc_msgSendSuper2",F(hsa_msgSendSuper2)},
  {"_objc_retain",A([](id o)->id{return retain(o);})},{"_objc_release",A([](id o){release(o);})},{"_objc_autorelease",A([](id o)->id{return autorelease(o);})},{"_objc_autoreleaseReturnValue",A([](id o)->id{return autorelease(o);})},{"_objc_retainAutoreleasedReturnValue",A([](id o)->id{return retain(o);})},{"_objc_retainAutoreleaseReturnValue",A([](id o)->id{return autorelease(retain(o));})},

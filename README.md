@@ -50,8 +50,8 @@ As of version 1.0, tested with the builds right before the release:
 
 | Device | Frames per second |
 |---|---|
-| OUYA (Android 4.1.2, Tegra 3) | 14 to 35, depending on the place. Loading a level takes one to two minutes |
-| Retroid Pocket Flip 2 (Android 13) | 45 to 55 in the first levels |
+| OUYA (Android 4.1.2, Tegra 3) | 14 to 35, depending on the place, about 40 in the pause menu. Loading a level takes about a minute |
+| Retroid Pocket Flip 2 (Android 13) | 45 to 55 in the first levels. Loading a level takes about 5 seconds |
 
 Other devices have not been tested yet.
 
@@ -89,9 +89,11 @@ The import happens only once. The IPA is not needed afterwards and can be remove
 | X | U | Hack, when a machine offers it |
 | D-pad left | D-pad left | Reload |
 | D-pad right | D-pad right | Map |
+| D-pad up | D-pad up | Play the newest unheard audio diary |
 | Start | Menu | Pause |
 
-In the menus: D-pad, A (O on the OUYA) selects, B (A on the OUYA) goes back and closes the game in the main menu.
+In the menus: D-pad, A (O on the OUYA) selects, B (A on the OUYA) goes back and closes the game in the main menu. On the
+option pages, left and right change the sliders and switches. In yes/no questions, B only selects "No".
 
 ## Building
 

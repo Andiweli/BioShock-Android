@@ -30,7 +30,7 @@ struct VA{char*p; int32_t i32(){int32_t v;memcpy(&v,p,4);p+=sizeof(void*);return
  }};
 std::string gformat(const char*f,VA va);
 // ---- memory below 2 GB (lowmem.cpp)
-void lowInit();bool lowOn();void*lowMap(size_t n);void*lowAlloc(size_t n);void*lowAligned(size_t a,size_t n);bool lowFree(void*p);size_t lowSize(void*p);
+void lowInit();bool lowOn();bool lowBig(size_t n);void*lowMap(size_t n);void*lowAlloc(size_t n);void*lowAligned(size_t a,size_t n);bool lowFree(void*p);size_t lowSize(void*p);
 void*lowStack(pthread_attr_t*at,size_t n);void lowStackStarted();void lowStackThread(void*p,pthread_t h,bool detached);void lowStackDone(pthread_t h,bool joined);
 // ---- arch.S
 extern "C"{ void hsa_msgSend();void hsa_msgSend_stret();void hsa_msgSendSuper2();void hsa_va_tramp();void hsa_align_slow();void hsa_unimpl();void hsa_ret0();

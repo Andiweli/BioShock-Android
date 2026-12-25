@@ -107,10 +107,14 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     }
     @Override public void surfaceDestroyed(SurfaceHolder h) { nSurface(null, 0, 0); }
     private boolean wasPaused, walking;
+    private String lastTest;
+    private long lastTestAt;
     /** Test builds only: am start … --es console "command" hands a line to the console of the engine. */
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         String c = i.getStringExtra("console");
+        if (c != null && c.equals(lastTest) && android.os.SystemClock.uptimeMillis() - lastTestAt < 400) return; // Android 4.1 hands the same line over twice now and then
+        if (c != null) { lastTest = c; lastTestAt = android.os.SystemClock.uptimeMillis(); }
         if (c != null) Log.i("BSI", "test command " + c);
         if (c == null) { // the icon was tapped while a silent test run is still open: from now on it is heard
             boolean q = i.getBooleanExtra("quiet", false);

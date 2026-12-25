@@ -20,6 +20,8 @@
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/mman.h>
+#include <sys/system_properties.h>
+void lowUnmapped(size_t n);
 #define A(...) alignThunk(F(+__VA_ARGS__))
 #define V(...) variadic(F(+__VA_ARGS__))
 // --- printf
@@ -52,11 +54,21 @@ static int semSig(uint32_t i){Sem*s=sg(i);{std::lock_guard<std::mutex>l(s->m);s-
 // --- files
 static std::string fixPath(const char*p){return p;}
 static int oflags(int f){int r=f&3;if(f&4)r|=O_NONBLOCK;if(f&8)r|=O_APPEND;if(f&0x200)r|=O_CREAT;if(f&0x400)r|=O_TRUNC;if(f&0x800)r|=O_EXCL;return r;}
-// Files that replace a game file of the same name (folder "ouya", made by OuyaButtons.java). The game's own files stay unchanged.
+// Files that replace a game file of the same name. The game's own files stay unchanged.
 static std::unordered_map<std::string,std::string>altPath;
-void altFiles(const std::string&dir){if(access((dir+"/ok").c_str(),R_OK))return;DIR*d=opendir(dir.c_str());if(!d)return;while(dirent*e=readdir(d))if(e->d_name[0]!='.'&&strcmp(e->d_name,"ok"))altPath[e->d_name]=dir+"/"+e->d_name;closedir(d);LOG("%d files replaced from %s",(int)altPath.size(),dir.c_str());}
-static const char*alt(const char*p){if(altPath.empty()||!p)return p;const char*n=strrchr(p,'/');auto i=altPath.find(n?n+1:p);if(i==altPath.end())return p;LOG("instead of the original: %s",i->first.c_str());return i->second.c_str();}
-static int gopen(const char*p,int f,int mode){p=alt(p);int r=open(p,oflags(f),mode);if(r<0)LOG("open failed: %s",p);return r;}
+static std::string small(std::string s){for(char&c:s)c=tolower(c);return s;}
+// Small mistakes in the texts of the game: a copy with the right spelling (same length) is made once and read instead of the original.
+void fixTexts(const std::string&bundle,const std::string&dir){static const struct{const char*file,*was,*now;}T[]={{"Localizeddeu.lbf","Audio-optionen","Audio-Optionen"},{"Gui.deu","Audio-optionen","Audio-Optionen"}};
+ for(auto&t:T){std::string from=bundle+"/"+t.file,to=dir+"/"+t.file;struct stat a,b;if(stat(from.c_str(),&a))continue;if(stat(to.c_str(),&b)||b.st_size!=a.st_size||b.st_mtime<a.st_mtime){
+   std::string s;if(FILE*f=fopen(from.c_str(),"rb")){s.resize(a.st_size);s.resize(fread(&s[0],1,s.size(),f));fclose(f);}if((off_t)s.size()!=a.st_size)continue;std::string x,y;for(const char*c=t.was;*c;c++){x+=*c;x+='\0';}for(const char*c=t.now;*c;c++){y+=*c;y+='\0';}
+   int n=0;for(size_t p=0;(p=s.find(x,p))!=s.npos;p+=y.size(),n++)s.replace(p,x.size(),y);LOG("%s: %d corrected",t.file,n);mkdir(dir.c_str(),0777);std::string part=to+".part";FILE*f=fopen(part.c_str(),"wb");if(!f)continue;bool ok=fwrite(s.data(),1,s.size(),f)==s.size();ok&=!fclose(f);if(!ok||rename(part.c_str(),to.c_str())){unlink(part.c_str());continue;}}
+  altPath[small(t.file)]=to;}}
+static const char*alt(const char*p){if(altPath.empty()||!p)return p;const char*n=strrchr(p,'/');auto i=altPath.find(small(n?n+1:p));if(i==altPath.end())return p;LOG("instead of the original: %s",i->first.c_str());return i->second.c_str();}
+double nowSec();void aheadOpen(int fd,const char*path,bool reading);void aheadClose(int fd);int64_t aheadSeek(int fd,int64_t to,int how);ssize_t aheadRead(int fd,void*p,size_t n);void aheadDone();
+static int gopen(const char*p,int f,int mode){p=alt(p);int r=open(p,oflags(f),mode);if(r<0)LOG("open failed: %s",p);else aheadOpen(r,p,!(f&3));return r;}
+// The game asks for the disk after every 4 KB it saves. Once, when the file is complete, is just as safe. A thread of its own waits for that: a USB drive takes one or two seconds.
+static bool toSync[1024];static int tfsync(int f){if(f<0||f>=1024)return fsync(f);toSync[f]=true;return 0;}
+static int gclose(int f){aheadClose(f);if(f>=0&&f<1024&&toSync[f]){toSync[f]=false;pthread_t th;int d=dup(f);if(d>=0){if(pthread_create(&th,nullptr,[](void*p)->void*{fsync((int)(uptr)p);close((int)(uptr)p);return nullptr;},(void*)(uptr)d))fsync(d),close(d);else pthread_detach(th);}}return close(f);}
 static void putStat(char*d,const struct stat&s){auto w32=[&](int o,uint32_t v){memcpy(d+o,&v,4);};auto w64=[&](int o,uint64_t v){memcpy(d+o,&v,8);};auto w16=[&](int o,uint16_t v){memcpy(d+o,&v,2);};
  memset(d,0,108);w64(60,s.st_size);w64(68,s.st_blocks);w32(76,4096);w32(28,s.st_atime);w32(36,s.st_mtime);w32(44,s.st_ctime);w32(52,s.st_ctime);
  w32(0,s.st_dev);w16(4,s.st_mode);w16(6,s.st_nlink);w64(8,s.st_ino);w32(16,s.st_uid);w32(20,s.st_gid);}
@@ -73,13 +85,19 @@ static int aioRead(char*c){Aio a=rdAio(c);size_t got=0;while(got<a.n){
 struct Rune{char magic[8];char enc[32];void*f[2];int32_t inv;uint32_t type[256];int32_t lower[256],upper[256];char rest[256];}; static Rune rl;
 static void initRune(){memcpy(rl.magic,"RuneMagA",8);for(int c=0;c<256;c++){uint32_t t=0;rl.lower[c]=rl.upper[c]=c;if(c<128){if(isalpha(c))t|=0x100;if(iscntrl(c))t|=0x200;if(isdigit(c))t|=0x400|(c-'0');if(isgraph(c))t|=0x800;if(islower(c))t|=0x1000;if(ispunct(c))t|=0x2000;if(isspace(c))t|=0x4000;if(isupper(c))t|=0x8000;if(isxdigit(c))t|=0x10000|(isdigit(c)?c-'0':(tolower(c)-'a'+10));if(c==' '||c=='\t')t|=0x20000;if(isprint(c))t|=0x40000;rl.lower[c]=tolower(c);rl.upper[c]=toupper(c);}rl.type[c]=t;}}
 void threadSetup();static uint64_t machNow(){timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec*1000000000ull+t.tv_nsec;}
-static size_t msize(void*p){static size_t(*f)(const void*);static bool looked;if(!looked){f=(size_t(*)(const void*))dlsym(RTLD_DEFAULT,"malloc_usable_size");if(!f)f=(size_t(*)(const void*))dlsym(RTLD_DEFAULT,"dlmalloc_usable_size");looked=true;if(!f)LOG("malloc_usable_size missing, reading the block header");}
+static size_t fenceSize(void*p);static size_t msize(void*p){if(size_t q=p?fenceSize(p):0)return q;static size_t(*f)(const void*);static bool looked;if(!looked){f=(size_t(*)(const void*))dlsym(RTLD_DEFAULT,"malloc_usable_size");if(!f)f=(size_t(*)(const void*))dlsym(RTLD_DEFAULT,"dlmalloc_usable_size");looked=true;if(!f)LOG("malloc_usable_size missing, reading the block header");}
  if(!p)return 0;if(size_t l=lowSize(p))return l;if(f)return f(p);uint32_t h=((uint32_t*)p)[-1];return(h&~7u)-(h&3?4:8);} // Android before 4.2: dlmalloc block header
+// Tests (debug.hsa.fence=1): every block of 16 KB and more ends right before a page that must not be touched, so reading or writing past its end stops at once.
+struct Fenced{char*base;size_t len,n;};static std::unordered_map<void*,Fenced>fenced;static std::mutex fenceLock;static const size_t FENCE=16384;
+static bool fenceOn(){static int on=-1;if(on<0){char v[92]="";__system_property_get("debug.hsa.fence",v);on=v[0]=='1';if(on)LOG("memory fence on");}return on;}
+static void*fenceAlloc(size_t n){size_t t=((n+4095)&~(size_t)4095)+4096;if(lowOn())t=(t+16383)&~(size_t)16383;char*r=(char*)(lowOn()?lowMap(t):mmap(0,t,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0));if(!r||r==MAP_FAILED)return nullptr;mprotect(r+t-4096,4096,PROT_NONE);char*p=r+t-4096-((n+15)&~(size_t)15);std::lock_guard<std::mutex>l(fenceLock);fenced[p]={r,t,n};return p;}
+static size_t fenceSize(void*p){if(!fenceOn())return 0;std::lock_guard<std::mutex>l(fenceLock);auto i=fenced.find(p);return i==fenced.end()?0:i->second.n;}
+static bool fenceFree(void*p){if(!fenceOn())return false;Fenced f;{std::lock_guard<std::mutex>l(fenceLock);auto i=fenced.find(p);if(i==fenced.end())return false;f=i->second;fenced.erase(i);}munmap(f.base,f.len);if(lowOn())lowUnmapped(f.len);return true;}
 // iOS memory is always aligned to 16 bytes and the game's vector code relies on it, old Android gives only 8.
-static void*gmalloc(size_t n){if(lowOn())return lowAlloc(n);void*p=malloc(n?n:1);if(!((uptr)p&15)||!p)return p;free(p);return memalign(16,n?n:1);}
-static void*gcalloc(size_t a,size_t b){if(lowOn()){if(b&&a>0x7fffffffu/b)return nullptr;void*q=lowAlloc(a*b);if(q)memset(q,0,a*b);return q;}void*p=calloc(a,b);if(!((uptr)p&15)||!p)return p;free(p);p=memalign(16,a*b);if(p)memset(p,0,a*b);return p;}
+static void*gmalloc(size_t n){if(n>=FENCE&&fenceOn())return fenceAlloc(n);if(lowOn()||lowBig(n))return lowAlloc(n);void*p=malloc(n?n:1);if(!((uptr)p&15)||!p)return p;free(p);return memalign(16,n?n:1);}
+static void*gcalloc(size_t a,size_t b){if(fenceOn()&&(uint64_t)a*b>=FENCE&&(uint64_t)a*b<0x7fffffff)return fenceAlloc(a*b);if(lowOn()||(b&&a<=0x7fffffffu/b&&lowBig(a*b))){if(b&&a>0x7fffffffu/b)return nullptr;void*q=lowAlloc(a*b);if(q&&!lowBig(a*b))memset(q,0,a*b);return q;}void*p=calloc(a,b);if(!((uptr)p&15)||!p)return p;free(p);p=memalign(16,a*b);if(p)memset(p,0,a*b);return p;}
 static size_t msize(void*p);static void lateFree(void*p);
-static void*grealloc(void*o,size_t n){if(lowOn()){if(!o)return lowAlloc(n);size_t c=msize(o);if(n&&n<=c&&(lowSize(o)&&(n>=c/2||c<=64)))return o;void*q=lowAlloc(n);if(q){memcpy(q,o,c<n?c:n);lateFree(o);}return q;}void*p=realloc(o,n);if(!((uptr)p&15)||!p)return p;void*q=memalign(16,n);if(q)memcpy(q,p,n);free(p);return q;}
+static void*grealloc(void*o,size_t n){if(fenceOn()&&(n>=FENCE||fenceSize(o))){size_t c=msize(o);void*q=gmalloc(n);if(q&&o)memcpy(q,o,c<n?c:n);lateFree(o);return q;}if(lowOn()||lowBig(n)||lowSize(o)){if(!o)return gmalloc(n);size_t c=msize(o);if(n&&n<=c&&(lowSize(o)&&(n>=c/2||c<=64)))return o;void*q=gmalloc(n);if(q){memcpy(q,o,c<n?c:n);lateFree(o);}return q;}void*p=realloc(o,n);if(!((uptr)p&15)||!p)return p;void*q=memalign(16,n);if(q)memcpy(q,p,n);free(p);return q;}
 static void gqsort(char*b,size_t n,size_t s,int(*c)(const void*,const void*)){if(n<2)return;std::vector<char>t(n*s);for(size_t w=1;w<n;w*=2){for(size_t i=0;i<n;i+=2*w){size_t a=i,ae=i+w<n?i+w:n,q=ae,qe=i+2*w<n?i+2*w:n,k=i;while(a<ae||q<qe){if(q>=qe||(a<ae&&c(b+a*s,b+q*s)<=0))memcpy(&t[k++*s],b+a++*s,s);else memcpy(&t[k++*s],b+q++*s,s);}}memcpy(b,t.data(),n*s);}}
 static int sysctlByName(const char*n,void*o,size_t*l,void*,size_t){LOG("sysctl %s",n);auto s=[&](const char*v){size_t k=strlen(v)+1;if(o&&l)memcpy(o,v,k<*l?k:*l);if(l)*l=k;return 0;};if(!strcmp(n,"hw.machine"))return s(g_tablet?"iPad4,1":"iPhone5,2");if(!strcmp(n,"hw.model"))return s("N42AP");if(o&&l){int v=!strncmp(n,"hw.ncpu",7)||strstr(n,"cpu")?2:0;memset(o,0,*l);memcpy(o,&v,*l<4?*l:4);}return 0;}
 static int gsysctl(int*m,unsigned n,void*o,size_t*l,void*,size_t){LOG("sysctl %d.%d",m[0],n>1?m[1]:-1);if(m[0]==6&&(m[1]==3||m[1]==25)){if(o)*(int*)o=2;return 0;}if(m[0]==6&&m[1]==1)return sysctlByName("hw.machine",o,l,0,0);if(m[0]==6&&(m[1]==5||m[1]==24)){if(o){memset(o,0,*l);*(uint32_t*)o=1024u<<20;}return 0;}if(o&&l)memset(o,0,*l);return 0;}
@@ -90,12 +108,13 @@ static void dispAsync(id q,id b){b=blockCopy(b);auto run=[b]{((void(*)(id))((voi
 // The game draws objects for up to one frame after deleting them. iOS leaves freed memory alone long enough, Android reuses it at once,
 // so small blocks are really freed only after QN further frees.
 static const unsigned QN=8192;static void*qring[QN];static std::atomic<unsigned>qpos;
-static void lateFree(void*p){if(!p)return;if(msize(p)<=1024)p=__atomic_exchange_n(&qring[qpos++%QN],p,__ATOMIC_ACQ_REL);if(!lowFree(p))free(p);}
-// A length above 2 GB is always a failed search of the game (see lowmem.cpp): iOS code never gets here with one.
-static bool badLength(const char*f,size_t n,void*from){if((int)n>=0)return false;static int told;if(told++<20)LOG("%s with length %08x from %lx ignored",f,(unsigned)n,(unsigned long)((uptr)from-g_slide));return true;}
-static void*gmemcpy(void*d,const void*s,size_t n){return __builtin_expect((int)n<0,0)&&badLength("memcpy",n,__builtin_return_address(0))?d:memcpy(d,s,n);}
-static void*gmemmove(void*d,const void*s,size_t n){return __builtin_expect((int)n<0,0)&&badLength("memmove",n,__builtin_return_address(0))?d:memmove(d,s,n);}
-static void*gmemset(void*d,int c,size_t n){return __builtin_expect((int)n<0,0)&&badLength("memset",n,__builtin_return_address(0))?d:memset(d,c,n);}
+static void lateFree(void*p){if(!p||fenceFree(p))return;if(msize(p)<=1024)p=__atomic_exchange_n(&qring[qpos++%QN],p,__ATOMIC_ACQ_REL);if(!lowFree(p))free(p);}
+// A length above 1 GB is always a failed search of the game (see lowmem.cpp): iOS code never gets here with one.
+static const size_t TOO_LONG=0x40000000;
+static bool badLength(const char*f,size_t n,void*from){if(n<TOO_LONG)return false;static int told;if(told++<20)LOG("%s with length %08x from %lx ignored",f,(unsigned)n,(unsigned long)((uptr)from-g_slide));return true;}
+static void*gmemcpy(void*d,const void*s,size_t n){return __builtin_expect(n>=TOO_LONG,0)&&badLength("memcpy",n,__builtin_return_address(0))?d:memcpy(d,s,n);}
+static void*gmemmove(void*d,const void*s,size_t n){return __builtin_expect(n>=TOO_LONG,0)&&badLength("memmove",n,__builtin_return_address(0))?d:memmove(d,s,n);}
+static void*gmemset(void*d,int c,size_t n){return __builtin_expect(n>=TOO_LONG,0)&&badLength("memset",n,__builtin_return_address(0))?d:memset(d,c,n);}
 void setupSys(){pthread_key_create(&ek,free);initRune();static uptr guard=0x5a0f00a5;static void*mainq[8];static uint32_t task=1;static FILE*fe=stderr,*fi=stdin,*fo=stdout;
  #define P(n) {"_" #n,alignThunk(dlsym(RTLD_DEFAULT,#n)?dlsym(RTLD_DEFAULT,#n):F(hsa_ret0))}
  #define M1(n) {"_" #n,A([](double a)->double{return n(a);})}
@@ -106,10 +125,10 @@ void setupSys(){pthread_key_create(&ek,free);initRune();static uptr guard=0x5a0f
  M1(sin),M1(cos),M1(tan),M1(asin),M1(acos),M1(atan),M1(exp),M1(log),M1(log10),M1(floor),M1(ceil),M1(exp2),M1f(sinf),M1f(cosf),M1f(tanf),M1f(asinf),M1f(acosf),M1f(atanf),M1f(expf),M1f(logf),M1f(log10f),M1f(floorf),M1f(ceilf),M1f(roundf),M1f(rintf),M1f(sinhf),M1f(coshf),M1f(tanhf),
  {"_atan2",A([](double a,double b)->double{return atan2(a,b);})},{"_pow",A([](double a,double b)->double{return pow(a,b);})},{"_fmod",A([](double a,double b)->double{return fmod(a,b);})},{"_atan2f",A([](float a,float b)->float{return atan2f(a,b);})},{"_powf",A([](float a,float b)->float{return powf(a,b);})},{"_fmodf",A([](float a,float b)->float{return fmodf(a,b);})}});
  addSyms({
- {"_fopen",A([](const char*p,const char*m)->FILE*{return fopen(alt(p),m);})},P(fclose),P(fread),P(fwrite),P(fseek),P(ftell),P(fputc),P(fputs),P(feof),P(ferror),P(fflush),P(fileno),P(clearerr),P(rewind),P(puts),P(putchar),P(perror),P(unlink),P(mkdir),P(chdir),P(close),P(read),P(write),P(fsync),P(opendir),P(closedir),
+ {"_fopen",A([](const char*p,const char*m)->FILE*{return fopen(alt(p),m);})},P(fclose),P(fread),P(fwrite),P(fseek),P(ftell),P(fputc),P(fputs),P(feof),P(ferror),P(fflush),P(fileno),P(clearerr),P(rewind),P(puts),P(putchar),P(perror),P(unlink),P(mkdir),P(chdir),{"_close",A(gclose)},{"_read",A(aheadRead)},P(write),{"_fsync",A(tfsync)},P(opendir),P(closedir),
  {"_open",V([](uptr*f,char*s)->uptr{VA v=VA::make(f,2,s);int fl=(int)f[1];return gopen((char*)f[0],fl,fl&0x200?v.i32():0);})},{"_fcntl",V([](uptr*f,char*)->uptr{return 0;})},
  {"_stat",A([](const char*p,char*d)->int{struct stat s;int r=stat(alt(p),&s);if(!r)putStat(d,s);return r;})},{"_fstat",A([](int p,char*d)->int{struct stat s;int r=fstat(p,&s);if(!r)putStat(d,s);return r;})},{"_readdir",A([](DIR*d)->void*{return greaddir(d);})},
- {"_lseek",A([](int f,uint32_t lo,uint32_t hi,int w)->int64_t{return lseek64(f,((int64_t)hi<<32)|lo,w);})},{"_fseeko",A([](FILE*f,uint32_t lo,uint32_t,int w)->int{return fseek(f,(long)lo,w);})},{"_ftello",A([](FILE*f)->int64_t{return ftell(f);})},
+ {"_lseek",A([](int f,uint32_t lo,uint32_t hi,int w)->int64_t{return aheadSeek(f,((int64_t)hi<<32)|lo,w);})},{"_fseeko",A([](FILE*f,uint32_t lo,uint32_t,int w)->int{return fseek(f,(long)lo,w);})},{"_ftello",A([](FILE*f)->int64_t{return ftell(f);})},
  {"___sincos_stret",A([](double*o,uint32_t lo,uint32_t hi){uint64_t b=((uint64_t)hi<<32)|lo;double a;memcpy(&a,&b,8);o[0]=sin(a);o[1]=cos(a);})},{"___sincosf_stret",A([](float*o,float a){o[0]=sinf(a);o[1]=cosf(a);})},
  {"___divsi3",A([](int a,int b)->int{return b?a/b:0;})},{"___udivsi3",A([](unsigned a,unsigned b)->unsigned{return b?a/b:0;})},{"___modsi3",A([](int a,int b)->int{return b?a%b:0;})},{"___umodsi3",A([](unsigned a,unsigned b)->unsigned{return b?a%b:0;})},{"___divmodsi4",A([](int a,int b,int*r)->int{int q=b?a/b:0;*r=a-q*b;return q;})},{"___udivmodsi4",A([](unsigned a,unsigned b,unsigned*r)->unsigned{unsigned q=b?a/b:0;*r=a-q*b;return q;})},
  {"___divdi3",A([](int64_t a,int64_t b)->int64_t{return b?a/b:0;})},{"___udivdi3",A([](uint64_t a,uint64_t b)->uint64_t{return b?a/b:0;})},{"___moddi3",A([](int64_t a,int64_t b)->int64_t{return b?a%b:0;})},{"___umoddi3",A([](uint64_t a,uint64_t b)->uint64_t{return b?a%b:0;})},
@@ -117,10 +136,10 @@ void setupSys(){pthread_key_create(&ek,free);initRune();static uptr guard=0x5a0f
  {"__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEE6__initEmc",A([](char*s,size_t n,char c){char*p=s+1;if(n<11)s[0]=(char)(n<<1);else{size_t cap=(n+16)&~(size_t)15;p=(char*)gmalloc(cap);((size_t*)s)[0]=cap|1;((size_t*)s)[1]=n;((char**)s)[2]=p;}memset(p,c,n);p[n]=0;})},
  {"__Unwind_Resume",A([](void*){LOG("unwind resume");abort();})},{"___gxx_personality_v0",F(hsa_ret0)},
  {"_aio_read",A([](char*c)->int{return aioRead(c);})},{"_aio_error",A([](char*)->int{return 0;})},{"_aio_return",A([](char*c)->ssize_t{std::lock_guard<std::mutex>l(am);auto i=ares.find(c);ssize_t r=i==ares.end()?-1:i->second;if(i!=ares.end())ares.erase(i);return r;})},
- {"_malloc_size",A([](void*p)->size_t{return msize(p);})},{"_posix_memalign",A([](void**o,size_t a,size_t n)->int{*o=lowOn()?lowAligned(a,n):memalign(a,n);return*o?0:12;})},{"_memset_pattern16",A([](char*d,const char*p,size_t n){for(size_t i=0;i<n;i++)d[i]=p[i&15];})},
+ {"_malloc_size",A([](void*p)->size_t{return msize(p);})},{"_posix_memalign",A([](void**o,size_t a,size_t n)->int{*o=lowOn()||lowBig(n)?lowAligned(a,n):memalign(a,n);return*o?0:12;})},{"_memset_pattern16",A([](char*d,const char*p,size_t n){for(size_t i=0;i<n;i++)d[i]=p[i&15];})},
  {"___memcpy_chk",A([](void*a,const void*b,size_t n,size_t)->void*{return memcpy(a,b,n);})},{"___memset_chk",A([](void*a,int b,size_t n,size_t)->void*{return memset(a,b,n);})},{"___strcpy_chk",A([](char*a,const char*b,size_t)->char*{return strcpy(a,b);})},{"___strcat_chk",A([](char*a,const char*b,size_t)->char*{return strcat(a,b);})},
  {"_qsort",A([](char*b,size_t n,size_t s,int(*c)(const void*,const void*)){gqsort(b,n,s,c);})},{"_setjmp",F(hsa_setjmp)},{"_longjmp",F(hsa_longjmp)},
- {"_printf",V([](uptr*f,char*s)->uptr{std::string t=gformat((char*)f[0],VA::make(f,1,s));LOG("printf: %s",t.c_str());return t.size();})},
+ {"_printf",V([](uptr*f,char*s)->uptr{std::string t=gformat((char*)f[0],VA::make(f,1,s));LOG("printf: %s",t.c_str());if(t.find("Shader Warmed")!=t.npos)aheadDone();return t.size();})},
  {"_fprintf",V([](uptr*f,char*s)->uptr{std::string t=gformat((char*)f[1],VA::make(f,2,s));if((FILE*)f[0]==stderr||(FILE*)f[0]==stdout){LOG("stderr: %s",t.c_str());return t.size();}return fwrite(t.data(),1,t.size(),(FILE*)f[0]);})},
  {"_sprintf",V([](uptr*f,char*s)->uptr{return put((char*)f[0],1u<<30,gformat((char*)f[1],VA::make(f,2,s)));})},{"___sprintf_chk",V([](uptr*f,char*s)->uptr{return put((char*)f[0],1u<<30,gformat((char*)f[3],VA::make(f,4,s)));})},
  {"_vsprintf",A([](char*d,const char*f,char*v)->int{return put(d,1u<<30,gformat(f,VA{v}));})},{"_vsnprintf",A([](char*d,size_t n,const char*f,char*v)->int{return put(d,n,gformat(f,VA{v}));})},{"___vsnprintf_chk",A([](char*d,size_t n,int,size_t,const char*f,char*v)->int{return put(d,n,gformat(f,VA{v}));})},
