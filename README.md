@@ -3,6 +3,13 @@
 Unofficial Android launcher for the iOS version of **BioShock**. It loads the original game code from **your own IPA file**
 and replaces the Apple system functions with Android ones. The game is not emulated and not rebuilt.
 
+![OS](https://img.shields.io/badge/Android-4.1%2B-green)
+![Architecture](https://img.shields.io/badge/architecture-32bit-orange)
+![Controls](https://img.shields.io/badge/Controls-Gamepad%20%2F%20Touch-blueviolet)
+![AI](https://img.shields.io/badge/AI-assisted%20coding-6e7781)
+
+[![Join The Lair on Discord](https://img.shields.io/badge/Discord-The%20Lair-5865F2?logo=discord&logoColor=white)](https://discord.gg/AB3WVBqD5G)
+
 > [!IMPORTANT]
 > **You need your own copy of the game.** Nothing here contains the game, and this project does not offer, link to or
 > help to find it. Please don't share the files the app makes from your copy.
