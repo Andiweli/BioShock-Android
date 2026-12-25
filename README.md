@@ -43,7 +43,7 @@ As of version 1.0, tested with the builds right before the release:
 | Levels | Plane crash, Welcome to Rapture and Medical Pavilion start and run. **The game has not been played through to the end yet** |
 | Controller | Menus, moving, shooting, reloading, changing weapons and plasmids, map, saving and loading work |
 | Touch | Menus and the touch buttons work, longer play by touch only is not tested |
-| Hacking | **Not tested yet.** The page opens at a machine and its first buttons work with the controller, nobody has finished the puzzle so far |
+| Hacking | Works with the controller |
 | Achievements, leaderboards, statistics | Not available, hidden in the main menu |
 
 ### Speed
@@ -111,3 +111,10 @@ Irrational Games.
 
 BioShock is a trademark of Take-Two Interactive Software. The game, its code, art, music, sound and films belong to their
 owners. They are named here only to say which game and which devices this project is about.
+
+## License
+
+The project's own source code: [MIT](LICENSE).
+
+The license does not cover the game, its files, its trademarks or pictures that show BioShock artwork, such as the app icons
+and screenshots.
