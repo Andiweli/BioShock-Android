@@ -37,8 +37,9 @@ static int unpack(int fd,const Entry&e,int o,Bytes*mem){uint8_t h[30];if(!rd(fd,
 // A file of an interrupted import that is already complete need not be unpacked again.
 static bool there(const std::string&f,const Entry&e){struct stat s;if(stat(f.c_str(),&s)||s.st_size!=(off_t)e.size)return false;int fd=open(f.c_str(),O_RDONLY);if(fd<0)return false;Bytes b(256<<10);uint32_t c=crc32(0,nullptr,0);ssize_t n;while((n=read(fd,b.data(),b.size()))>0)c=crc32(c,b.data(),n);close(fd);return!n&&c==e.crc;}
 // The program itself: right version, not encrypted, code unchanged (the patches and addresses belong to exactly this code).
+// Two versions of the program are known. The second one, changed for iOS 8.4, leaves out one call: [moviePlayer stop] before a film starts (patches.cpp puts it back).
 static int checkBinary(const Bytes&b){if(b.size()<4096||u32(&b[0])!=0xfeedface||u32(&b[4])!=12)return OTHER_VERSION;size_t p=28;uint32_t n=u32(&b[16]);int r=OTHER_VERSION;for(uint32_t i=0;i<n&&p+56<b.size();i++){uint32_t c=u32(&b[p]),l=u32(&b[p+4]);if(c==0x21&&u32(&b[p+16]))return ENCRYPTED;
-  if(c==1)for(size_t z=p+56;z+68<=p+l&&z+68<=b.size();z+=68)if(!memcmp(&b[z],"__text\0",7)){size_t f=u32(&b[z+40]),s=u32(&b[z+36]);if(f+s>b.size())return DAMAGED;if((uint32_t)crc32(crc32(0,nullptr,0),&b[f],s)==0xb35a5c2a)r=OK;}
+  if(c==1)for(size_t z=p+56;z+68<=p+l&&z+68<=b.size();z+=68)if(!memcmp(&b[z],"__text\0",7)){size_t f=u32(&b[z+40]),s=u32(&b[z+36]);if(f+s>b.size())return DAMAGED;uint32_t k=(uint32_t)crc32(crc32(0,nullptr,0),&b[f],s);if(k==0xb35a5c2a||k==0x92bd25b3)r=OK;}
   p+=l;}return r;}
 // Localized<language>.lbf holds the original texts of a language (UTF-16 names). In this IPA the loose files of English and French were replaced by Russian ones.
 static int restoreTexts(const std::string&out,const char*lang){std::string f=out+"/Localized"+lang+".lbf";FILE*h=fopen(f.c_str(),"rb");if(!h)return OK;fseek(h,0,SEEK_END);Bytes b(ftell(h));rewind(h);size_t g=fread(b.data(),1,b.size(),h);fclose(h);if(g!=b.size())return DAMAGED;

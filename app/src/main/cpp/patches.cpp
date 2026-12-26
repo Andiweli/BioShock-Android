@@ -131,6 +131,7 @@ static void loading(){if(void*o=hook(0x60e180,0xe92d40f0,0xe28d700c,alignThunk(F
  if(void*o=hook(0x18ebe14,0xe92d40f0,0xe28d700c,alignThunk(F(serialize))))gameSerialize=(decltype(gameSerialize))o;
  if(void*o=hook(0xaa1f4c,0xe92d40f0,0xe28d700c,alignThunk(F(iniFind))))iniFind0=(decltype(iniFind0))o;
  if(*(uint32_t*)0x18db2f8==0xe3a00000)jump(0x18db2f8,alignThunk(F(releaseMem)));
+ if(*(uint32_t*)0x18a8518==0xe320f000)*(uint32_t*)0x18a8518=0xeb01519e; // the version for iOS 8.4 does not stop the last film before the next one
  // the allocator takes its memory from the system in pieces of 64 KB, and every block of 256 KB or more on its own: 1 MB each
  p32(0x18d913c,0xe3a00701,0xe3a00601,"large blocks");p32(0x18d9170,0xe3a01801,0xe3a01601,"memory pieces");p32(0x18d9140,0xe3a01602,0xe3a01501,"memory kept");
  // "Saving. Please do not switch off" stays for 3 seconds although the files are written long before: 1 second

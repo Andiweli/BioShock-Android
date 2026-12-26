@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+
+- A second variant of the iOS version 1.3.5 is accepted now, the one changed for iOS 8.4. Before, the import said it was another version.
+
 ## 1.0.1
 
 - Fixed a crash right at the beginning of the Medical Pavilion: the game closed when you left the pressure chamber and the first hint appeared.
