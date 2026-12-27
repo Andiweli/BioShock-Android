@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- The page for a new plasmid works with the controller: left and right choose the slot, A (O on the OUYA) places the plasmid. Before, the button "Place in slot" could not be reached, the page could not be closed, and after saving and loading the plasmid was in no slot. A plasmid that went missing this way is not lost: it is in every gene bank and can be put into a slot there.
+- Gene bank: the selected plasmid blinks now, a slot counts as soon as the D-pad is on it, and B goes back. Before, nothing showed where the D-pad was.
+- B also closes the notes about new plasmids and slots, and their "Close" button is selected from the start.
+- D-pad down opens the overview of all weapons, kinds of ammunition and plasmids. The D-pad chooses in it, A or B closes it. Before, no button opened it, and only the closing button could be reached.
+
 ## 1.0.2
 
 - A second variant of the iOS version 1.3.5 is accepted now, the one changed for iOS 8.4. Before, the import said it was another version.

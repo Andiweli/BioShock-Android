@@ -35,8 +35,8 @@ J(void,nInit)(JNIEnv*e,jclass,jstring dir,jstring lang,jstring country,jboolean 
 J(void,nSurface)(JNIEnv*e,jclass,jobject sf,jint w,jint h){static bool started;ANativeWindow*n=sf?ANativeWindow_fromSurface(e,sf):nullptr;if(!started){if(!n)return;started=true;g_win=n;g_w=w;g_h=h;LOG("surface %dx%d",w,h);pthread_t t;pthread_attr_t at;pthread_attr_init(&at);lowInit();if(!lowStack(&at,8<<20))pthread_attr_setstacksize(&at,8<<20);pthread_create(&t,&at,gameThread,nullptr);return;}glWindowChanged(n);}
 J(void,nTouch)(JNIEnv*,jclass,jint id,jint ph,jfloat x,jfloat y){touchEvent(id,ph,x,y);}
 J(void,nAxes)(JNIEnv*,jclass,jfloat lx,jfloat ly,jfloat rx,jfloat ry,jfloat lt,jfloat rt){g_pad.lx=lx;g_pad.ly=ly;g_pad.rx=rx;g_pad.ry=ry;g_pad.lt=lt;g_pad.rt=rt;}
-extern std::atomic<bool>g_pageBack,g_subPage;
-void padButton(int b,bool d){if(b==1&&d){g_pageBack=true;if(g_subPage)return;}bool*p[]={&g_pad.a,&g_pad.b,&g_pad.x,&g_pad.y,&g_pad.l1,&g_pad.r1,&g_pad.up,&g_pad.down,&g_pad.left,&g_pad.right};static double t0[14];if(b<0||b>13)return;if(b==12&&d)padPause();bool*q=b<10?p[b]:b==12?&g_pad.start:b==13?&g_pad.back:nullptr;float*f=b==10?&g_pad.lt:&g_pad.rt;
+extern std::atomic<bool>g_pageBack,g_subPage;extern std::atomic<int>g_fingerPage; // one of the pages for the finger is open: only the D-pad, A and B (or Start) are for it, nothing else may reach the game behind it
+void padButton(int b,bool d){if(d&&(b==1||(b==12&&g_fingerPage))){g_pageBack=true;if(g_subPage)return;}if(d&&g_fingerPage&&b&&(b<6||b>9))return;bool*p[]={&g_pad.a,&g_pad.b,&g_pad.x,&g_pad.y,&g_pad.l1,&g_pad.r1,&g_pad.up,&g_pad.down,&g_pad.left,&g_pad.right};static double t0[14];if(b<0||b>13)return;if(b==12&&d)padPause();bool*q=b<10?p[b]:b==12?&g_pad.start:b==13?&g_pad.back:nullptr;float*f=b==10?&g_pad.lt:&g_pad.rt;
  // the game samples once per frame: a very short press stays visible for a moment
  double wait=0;if(d)t0[b]=nowSec();else wait=0.07-(nowSec()-t0[b]);auto set=[=]{if(q)*q=d;else*f=d;};if(wait>0)later(wait,set);else mainPost(set);}
 J(void,nButton)(JNIEnv*,jclass,jint b,jboolean d){padButton(b,d);}

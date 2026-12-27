@@ -90,10 +90,16 @@ The import happens only once. The IPA is not needed afterwards and can be remove
 | D-pad left | D-pad left | Reload |
 | D-pad right | D-pad right | Map |
 | D-pad up | D-pad up | Play the newest unheard audio diary |
+| D-pad down | D-pad down | Overview of all weapons, ammunition and plasmids |
 | Start | Menu | Pause |
 
 In the menus: D-pad, A (O on the OUYA) selects, B (A on the OUYA) goes back and closes the game in the main menu. On the
 option pages, left and right change the sliders and switches. In yes/no questions, B only selects "No".
+
+In the overview: left and right go through the weapons, down goes on to the other kinds of ammunition and to the plasmids, A or B
+closes it and takes what is selected. When you find a new plasmid: left and right choose the slot, A places the plasmid there, down
+leads to the description. In the gene bank: choose the row with A, go to a slot, then right to a stored plasmid or tonic, and A swaps
+the two.
 
 ## Building
 
