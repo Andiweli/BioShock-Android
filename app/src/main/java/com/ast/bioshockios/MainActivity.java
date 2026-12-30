@@ -45,6 +45,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         // beside the main thread: a busy USB drive can take longer to answer than Android waits for an app (5 seconds)
         new Thread() { @Override public void run() {
             final File dir = ImportActivity.gameDir(MainActivity.this);
+            Log.i("BSI", "game data: " + dir);
             final boolean voice = dir != null && !getIntent().getBooleanExtra("skipVoice", false) && ImportActivity.newVoice(MainActivity.this) != null;
             runOnUiThread(new Runnable() { @Override public void run() {
                 if (isFinishing()) return;

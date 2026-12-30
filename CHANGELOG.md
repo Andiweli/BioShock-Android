@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- OUYA: the game files and saved games are stored in `Android/data/com.ast.bioshockios/files` now, as on every other device, on the internal storage or on the USB drive. Before, the folder `BioShock` on the USB drive was used. A game that is already stored there stays in use with its saved games, nothing has to be imported again. Its contents can also be moved to the new place by hand.
+- An IPA or a voice pack is also found in the app's own folder on a memory card or USB drive.
+
 ## 1.0.3
 
 - The page for a new plasmid works with the controller: left and right choose the slot, A (O on the OUYA) places the plasmid. Before, the button "Place in slot" could not be reached, the page could not be closed, and after saving and loading the plasmid was in no slot. A plasmid that went missing this way is not lost: it is in every gene bank and can be put into a slot there.

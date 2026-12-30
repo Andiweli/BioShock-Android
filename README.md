@@ -75,6 +75,11 @@ An IPA that is encrypted by the App Store can't be used. The app checks the file
 
 The import happens only once. The IPA is not needed afterwards and can be removed from the device.
 
+The game is stored in `Android/data/com.ast.bioshockios/files`, on the first storage with enough room: the internal storage, a memory
+card, or the USB drive of the OUYA. The saved games are in `Documents/SaveGames` there. **Android deletes this folder when the app is
+uninstalled**, so copy `Documents` to another place before. On the OUYA, a game imported with version 1.0.3 or older stays in the
+folder `BioShock` on the USB drive and is still used.
+
 ## Controls
 
 | Button | OUYA | In the game |

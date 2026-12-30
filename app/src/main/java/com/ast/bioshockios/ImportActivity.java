@@ -50,12 +50,24 @@ public class ImportActivity extends Activity {
     private static final int FORMAT = 1; // the same number as in import.cpp
     private static final long NEED = 3200L << 20;
 
-    /** Places for the game data, the first one with enough room is used: the app's own folder, memory cards, on the OUYA the USB drive. */
+    private static final String[] USB = {"/mnt/usbdrive", "/mnt/usbdrive1", "/mnt/usbdrive2"}; // USB drives on the OUYA
+    /** Places for the game data, the first one with enough room is used: always Android/data/<app>/files, on the internal storage, on memory cards and on the USB drive of the OUYA. */
     private static List<File> places(Context c) {
         List<File> r = new ArrayList<File>();
         r.add(c.getExternalFilesDir(null));
         if (Build.VERSION.SDK_INT >= 19) { for (File f : c.getExternalFilesDirs(null)) if (f != null && !r.contains(f)) r.add(f); }
-        else for (String m : new String[] {"/mnt/usbdrive", "/mnt/usbdrive1", "/mnt/usbdrive2"}) if (new File(m).canWrite()) r.add(new File(m, "BioShock"));
+        else {
+            // before Android 4.4 the system names one place only. On the OUYA that is the internal storage or the USB drive, depending on its settings; the other one is added here
+            List<String> drives = new ArrayList<String>();
+            String second = System.getenv("SECONDARY_STORAGE");
+            if (second != null) for (String m : second.split(":")) if (m.length() > 0) drives.add(m);
+            drives.add("/storage/sdcard0");
+            for (String m : USB) drives.add(m);
+            for (String m : drives) {
+                File f = new File(m, "Android/data/" + c.getPackageName() + "/files");
+                if (new File(m).canWrite() && !r.contains(f)) r.add(f);
+            }
+        }
         r.remove(null);
         return r;
     }
@@ -70,6 +82,7 @@ public class ImportActivity extends Activity {
     /** Where the imported game is, null: nowhere yet. */
     static File gameDir(Context c) {
         for (File f : places(c)) if (done(f)) return f;
+        if (Build.VERSION.SDK_INT < 19) for (String m : USB) { File f = new File(m, "BioShock"); if (done(f)) return f; } // up to version 1.0.3 the game was stored there, it stays in use with its saved games
         return null;
     }
     private static long size(File f) {
@@ -153,6 +166,7 @@ public class ImportActivity extends Activity {
         roots.add(c.getExternalFilesDir(null));
         roots.add(Environment.getExternalStorageDirectory());
         roots.add(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS));
+        roots.addAll(places(c));
         for (String m : new String[] {"/mnt/usbdrive", "/mnt/usb_storage", "/storage"}) {
             roots.add(new File(m));
             File[] sub = new File(m).listFiles();
@@ -253,7 +267,9 @@ public class ImportActivity extends Activity {
     private void start(ParcelFileDescriptor f) {
         started = true;
         voiceRun = false;
-        nStart(f.detachFd(), target(this).getAbsolutePath(), getAssets(), null);
+        File dir = target(this);
+        Log.i("BSI", "import into " + dir);
+        nStart(f.detachFd(), dir.getAbsolutePath(), getAssets(), null);
         showProgress();
     }
     private void showProgress() {
